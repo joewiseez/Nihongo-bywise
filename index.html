@@ -48,7 +48,12 @@
 body{margin:0;background:var(--bg);color:var(--text);font-family:"Hiragino Kaku Gothic Pro","Yu Gothic",-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;}
 .wrap{max-width:480px;margin:0 auto;padding:16px 16px 90px;}
 h1,h2,h3{margin:0 0 8px;}
-.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(20,10,60,0.03),0 6px 16px rgba(20,10,60,0.05);}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .card{box-shadow:none;} }
+:root[data-theme="dark"] .card{box-shadow:none;}
+.row-icon{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:1.1em;flex-shrink:0;}
+.home-hero{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--border),var(--card));border-radius:20px;padding:18px 20px;margin-bottom:14px;}
+.home-hero-deco{position:absolute;top:-10px;right:-6px;font-size:4.2em;opacity:0.35;transform:rotate(8deg);}
 .jp{font-size:1.6em;font-weight:600;}
 .muted{color:var(--muted);font-size:0.9em;}
 .btn{background:var(--accent);color:#fff;border:none;border-radius:10px;padding:12px 16px;font-size:1em;cursor:pointer;width:100%;margin-top:8px;}
@@ -111,7 +116,9 @@ nav button.active .nav-dot{background:var(--accent);}
 .chevron.open{transform:rotate(180deg);}
 .vocab-detail{padding:0 2px 10px;color:var(--muted);font-size:0.85em;}
 .stat-row{display:flex;gap:8px;margin-bottom:12px;}
-.stat-box{flex:1;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 4px;text-align:center;}
+.stat-box{flex:1;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 4px;text-align:center;box-shadow:0 1px 2px rgba(20,10,60,0.03),0 4px 10px rgba(20,10,60,0.04);}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .stat-box{box-shadow:none;} }
+:root[data-theme="dark"] .stat-box{box-shadow:none;}
 .stat-box.streak-box{background:linear-gradient(160deg,#fff4e6,#ffe8d6);border:1px solid #ffcf9e;}
 .stat-box.streak-box .stat-num{color:#e0621a;font-size:1.6em;}
 .stat-box.streak-box .flame-icon{font-size:1.3em;line-height:1;margin-bottom:2px;}
@@ -120,7 +127,7 @@ nav button.active .nav-dot{background:var(--accent);}
 }
 :root[data-theme="dark"] .stat-box.streak-box{background:linear-gradient(160deg,#3a2412,#2a1a0d);border-color:#7a4a1e;}
 .stat-num{font-size:1.4em;font-weight:700;color:var(--text);}
-.level-box{background:var(--accent2);color:#fff;border-radius:16px;padding:16px;margin-bottom:14px;}
+.level-box{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:0 6px 20px rgba(67,59,255,0.25);}
 .level-box .muted{color:#cfe0f7;font-size:0.85em;}
 .level-box .progress-bar{background:rgba(255,255,255,0.25);}
 .level-box .progress-fill{background:#ffffff;}
@@ -158,6 +165,20 @@ nav button.active .nav-dot{background:var(--accent);}
   80%{transform:translateX(4px);}
 }
 .opt-btn.pop{animation:pop-anim 0.35s ease;}
+.quiz-progress{height:7px;background:var(--border);border-radius:99px;overflow:hidden;margin-bottom:12px;}
+.quiz-progress>div{height:100%;background:var(--accent);border-radius:99px;transition:width 0.3s ease;}
+.type-input{width:100%;padding:14px;font-size:1.15em;border-radius:14px;border:2px solid var(--border);background:var(--card);color:var(--text);text-align:center;box-sizing:border-box;margin-bottom:4px;outline:none;}
+.type-input:focus{border-color:var(--accent);}
+.type-input.ok{border-color:var(--good);} .type-input.bad{border-color:#ef4444;}
+.type-input.pop{animation:pop-anim 0.35s ease;} .type-input.shake{animation:shake-anim 0.35s ease;}
+.fb{border-radius:16px;padding:14px;margin-top:14px;border:1px solid;}
+.fb.ok{background:rgba(47,158,110,0.10);border-color:rgba(47,158,110,0.45);}
+.fb.bad{background:rgba(239,68,68,0.08);border-color:rgba(239,68,68,0.40);}
+.fb .exp{font-size:0.9em;line-height:1.5;}
+.mode-switch{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:16px;}
+.seg{display:inline-flex;background:var(--border);border-radius:12px;padding:3px;flex-shrink:0;}
+.seg button{border:none;background:transparent;padding:8px 14px;border-radius:10px;font-size:0.85em;color:var(--text);cursor:pointer;font-family:inherit;}
+.seg button.on{background:var(--accent);color:#fff;font-weight:600;}
 .opt-btn.shake{animation:shake-anim 0.35s ease;}
 .empty-good{background:linear-gradient(135deg,rgba(47,158,110,0.08),rgba(47,158,110,0.02));border-color:rgba(47,158,110,0.35)!important;}
 .latihan-hero{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--card),var(--border));border-radius:18px;padding:18px;margin-bottom:14px;border:1px solid var(--border);}
@@ -964,9 +985,22 @@ function startReviewQuiz(){
   if(items.length === 0){ alert('Belum ada yang perlu diulas. Coba kuis biasa dulu, ya!'); return; }
   runQuiz(items, 'Ulasan');
 }
+const CAT_STYLE = {
+  'Hiragana':{icon:'あ',bg:'#fef3c7',fg:'#b45309'}, 'Katakana':{icon:'ア',bg:'#dbeafe',fg:'#1d4ed8'},
+  'Kosakata':{icon:'語',bg:'#dcfce7',fg:'#15803d'}, 'Kanji':{icon:'漢',bg:'#e0e7ff',fg:'#4338ca'},
+  'Angka':{icon:'123',bg:'#ffe4e6',fg:'#be123c'}, 'Percakapan':{icon:'会',bg:'#fee2e2',fg:'#b91c1c'},
+  'Tata Bahasa':{icon:'文',bg:'#ede9fe',fg:'#6d28d9'},
+};
 function progressLine(label, done, total){
-  return `<div class="row" style="width:100%;justify-content:space-between;margin-bottom:2px"><span class="muted">${label}</span><span class="muted" style="text-align:right;white-space:nowrap">${done}/${total}</span></div>
-    <div class="progress-bar" style="margin-bottom:8px"><div class="progress-fill" style="width:${100*done/total}%"></div></div>`;
+  const st = CAT_STYLE[label] || {icon:'•',bg:'var(--border)',fg:'var(--text)'};
+  const pct = Math.round(100*done/total);
+  return `<div class="row" style="align-items:center;gap:10px;margin-bottom:10px">
+    <div class="row-icon" style="background:${st.bg};color:${st.fg};font-size:0.95em;font-weight:700">${st.icon}</div>
+    <div style="flex:1;min-width:0">
+      <div class="row" style="width:100%;justify-content:space-between;margin-bottom:3px"><span style="font-weight:600;font-size:0.92em">${label}</span><span class="muted" style="text-align:right;white-space:nowrap;font-size:0.85em">${done}/${total}</span></div>
+      <div class="progress-bar" style="margin-bottom:0"><div class="progress-fill" style="width:${pct}%"></div></div>
+    </div>
+  </div>`;
 }
 
 function renderHome(){
@@ -988,8 +1022,13 @@ function renderHome(){
   const week = getWeekData();
   const maxWeek = Math.max(1, ...week.map(d=>d.xp));
 
+  const weakSt = CAT_STYLE[weak.label] || {icon:'📘',bg:'var(--border)',fg:'var(--accent)'};
   app.innerHTML = `
-    <div class="top"><h2>Konnichiwa👋 ${stats.streak} hari</h2></div>
+    <div class="home-hero">
+      <div class="home-hero-deco">⛩️</div>
+      <h2 style="margin:0;position:relative">Konnichiwa👋</h2>
+      <p class="muted" style="margin:4px 0 0;position:relative">${stats.streak} hari beruntun — terus semangat!</p>
+    </div>
     <div class="stat-row">
       <div class="stat-box streak-box"><div class="flame-icon">🔥</div><div class="stat-num">${stats.streak}</div><div class="muted">Streak</div></div>
       <div class="stat-box"><div class="stat-num">${stats.xp}</div><div class="muted">XP</div></div>
@@ -1002,14 +1041,19 @@ function renderHome(){
       <div class="progress-bar"><div class="progress-fill" style="width:${100*lvl.cur/lvl.need}%"></div></div>
     </div>
     <div class="card" id="weak-card" style="cursor:pointer">
-      <div class="muted">Pelajaran Hari Ini</div>
-      <h3>${weak.label}</h3>
-      <p class="muted" style="margin:0">${weak.done}/${weak.total} selesai — ketuk untuk lanjutkan</p>
+      <div class="row" style="align-items:center;gap:12px">
+        <div class="row-icon" style="width:48px;height:48px;border-radius:14px;font-size:1.3em;background:${weakSt.bg};color:${weakSt.fg}">${weakSt.icon}</div>
+        <div style="flex:1">
+          <div class="muted" style="font-size:0.8em">Pelajaran Hari Ini</div>
+          <h3 style="margin:1px 0">${weak.label}</h3>
+          <p class="muted" style="margin:0;font-size:0.85em">${weak.done}/${weak.total} selesai — ketuk untuk lanjutkan</p>
+        </div>
+      </div>
     </div>
     ${reviewN === 0 ? `
     <div class="card empty-good">
-      <div class="row" style="align-items:center;gap:10px">
-        <div style="font-size:2em">✨</div>
+      <div class="row" style="align-items:center;gap:12px">
+        <div class="row-icon" style="width:48px;height:48px;border-radius:14px;font-size:1.3em;background:#d1fae5;color:#059669">✨</div>
         <div>
           <h3 style="margin:0">Antrian Ulasan bersih!</h3>
           <p class="muted" style="margin:4px 0 0">Belum ada kata/pola yang perlu diulang. Lanjut belajar hal baru, yuk!</p>
@@ -1017,8 +1061,11 @@ function renderHome(){
       </div>
     </div>` : `
     <div class="card" id="review-card" style="cursor:pointer">
-      <div class="row" style="justify-content:space-between;align-items:center">
-        <div><h3 style="margin:0">Antrian Ulasan</h3><p class="muted" style="margin:4px 0 0">${reviewN} kata/pola untuk diulas</p></div>
+      <div class="row" style="justify-content:space-between;align-items:center;gap:12px">
+        <div class="row" style="align-items:center;gap:12px">
+          <div class="row-icon" style="width:48px;height:48px;border-radius:14px;font-size:1.3em;background:#ccfbf1;color:#0f766e">🔁</div>
+          <div><h3 style="margin:0">Antrian Ulasan</h3><p class="muted" style="margin:4px 0 0">${reviewN} kata/pola untuk diulas</p></div>
+        </div>
         <div style="font-size:1.3em">→</div>
       </div>
     </div>`}
@@ -1427,7 +1474,20 @@ function renderQuizHub(){
         <span class="muted" style="font-size:0.8em">${pct}%</span>
       </div>
     </div>
+    <div class="mode-switch">
+      <div>
+        <div style="font-weight:700">Mode jawaban</div>
+        <div class="muted" style="font-size:0.78em">Mode ketik berlaku untuk Hiragana, Katakana, Angka & Kosakata (jawab pakai romaji).</div>
+      </div>
+      <div class="seg">
+        <button data-qm="choice" class="${quizMode==='choice'?'on':''}">Pilihan</button>
+        <button data-qm="type" class="${quizMode==='type'?'on':''}">Ketik</button>
+      </div>
+    </div>
     <div id="latihan-list"></div>`;
+  app.querySelectorAll('[data-qm]').forEach(b=>{
+    b.onclick = ()=>{ setQuizMode(b.dataset.qm); renderQuizHub(); };
+  });
 
   $('#latihan-list').innerHTML = cards.map((c,idx)=>`
     <div class="latihan-card" style="background:${c.tint};border-color:${c.border}">
@@ -1481,9 +1541,81 @@ function fireConfetti(){
   setTimeout(()=> wrap.remove(), 2800);
 }
 
+// ---------- mode jawaban: pilihan ganda / ketik ----------
+let quizMode = 'choice';
+try{ quizMode = localStorage.getItem('nihongo_quizmode') === 'type' ? 'type' : 'choice'; }catch(e){}
+function setQuizMode(m){ quizMode = m; try{ localStorage.setItem('nihongo_quizmode', m); }catch(e){} }
+const TYPEABLE = ['kana','kana-ext','katakana','katakana-ext','number','vocab'];
+
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function shuffleCopy(a){ return a.slice().sort(()=>Math.random()-0.5); }
+
+// samakan variasi penulisan romaji (si/shi, ti/chi, tu/tsu, hu/fu, zi/ji, sya/sha, ō/ou, nn/n)
+function canonRomaji(s){
+  s = String(s).toLowerCase()
+    .replace(/ā/g,'aa').replace(/ī/g,'ii').replace(/ū/g,'uu').replace(/ē/g,'ee').replace(/ō/g,'oo')
+    .replace(/[^a-z]/g,'');
+  return s
+    .replace(/sy/g,'sh').replace(/ty/g,'ch').replace(/zy/g,'j').replace(/jy/g,'j')
+    .replace(/si/g,'shi').replace(/ti/g,'chi').replace(/tu/g,'tsu')
+    .replace(/(^|[^sc])hu/g,'$1fu')
+    .replace(/zi/g,'ji').replace(/di/g,'ji').replace(/du/g,'zu')
+    .replace(/nn/g,'n');
+}
+function collapseVowels(s){ return s.replace(/ou/g,'o').replace(/([aiueo])\1+/g,'$1'); }
+// 'exact' | 'near' (beda panjang vokal saja) | 'wrong' | 'empty'
+function checkTyped(input, expectedList, lenient){
+  const ci = canonRomaji(input);
+  if(!ci) return 'empty';
+  const cands = expectedList.map(canonRomaji);
+  if(cands.includes(ci)) return 'exact';
+  if(lenient){
+    const li = collapseVowels(ci);
+    if(cands.some(c=>collapseVowels(c)===li)) return 'near';
+  }
+  return 'wrong';
+}
+
+// penjelasan yang muncul setelah menjawab
+function explainFor(it){
+  const o = it.opts;
+  if(o==='kana'||o==='kana-ext') return `「${esc(it.q)}」adalah hiragana yang dibaca <b>${esc(it.a)}</b>.`;
+  if(o==='katakana'||o==='katakana-ext') return `「${esc(it.q)}」adalah katakana yang dibaca <b>${esc(it.a)}</b>.`;
+  if(o==='vocab'){
+    const w = VOCAB.find(x=>x.jp===it.q);
+    if(w) return `<b>${esc(w.jp)}</b> (${esc(w.ro)}) berarti <b>${esc(w.id)}</b>.<br><span class="muted">Kategori: ${esc(w.cat)} • ${esc(w.lvl)}</span>`;
+  }
+  if(o==='kanji'){
+    const k = KANJI.find(x=>x.k===it.q);
+    if(k) return `<b>${esc(k.k)}</b> berarti <b>${esc(k.mean)}</b>.<br>On'yomi: ${esc(k.on)} • Kun'yomi: ${esc(k.kun)}<br><span class="muted">Contoh: ${esc(k.ex)}</span>`;
+  }
+  if(o==='grammar'){
+    const g = GRAMMAR.find(x=>x.pattern===it.q);
+    if(g) return `<b>${esc(g.pattern)}</b> — ${esc(g.meaning)}.<br>${esc(g.explain)}<br><span class="muted">Contoh: ${esc(g.ex.jp)}<br>${esc(g.ex.ro)} — ${esc(g.ex.id)}</span>`;
+  }
+  if(o==='number'){
+    const n = NUMBERS.find(x=>x.kanji===it.q);
+    if(n){
+      let note = '';
+      if(n.num>=11 && n.num<=19) note = `10 (juu) + ${n.num-10} (${DIGIT_RO[n.num-10]})`;
+      else if(n.num>=20 && n.num<100){
+        const t = Math.floor(n.num/10), u = n.num%10;
+        note = `${t} (${DIGIT_RO[t]}) × 10 (juu)` + (u ? ` + ${u} (${DIGIT_RO[u]})` : '');
+      }
+      return `<b>${esc(n.kanji)}</b> = ${n.num}, dibaca <b>${esc(n.ro)}</b>.${note?`<br><span class="muted">Pola: ${note}</span>`:''}`;
+    }
+  }
+  if(o==='conversation'){
+    const line = CONVERSATIONS.flatMap(c=>c.lines).find(l=>l.jp===it.q);
+    if(line) return `${esc(line.jp)}<br><span class="muted">${esc(line.ro)}</span><br>Artinya: <b>${esc(line.id)}</b>`;
+  }
+  return '';
+}
+
 function runQuiz(items, title){
   items = items.slice().sort(()=>Math.random()-0.5).slice(0, Math.min(20, items.length));
-  let idx=0, correct=0;
+  let idx=0, correct=0, xpTotal=0;
+  const missed = [];
   function pool(kind){
     if(kind==='kana') return HIRAGANA.map(h=>h[1]);
     if(kind==='katakana') return KATAKANA.map(h=>h[1]);
@@ -1495,48 +1627,124 @@ function runQuiz(items, title){
     if(kind==='conversation') return CONVERSATIONS.flatMap(c=>c.lines.map(l=>l.id));
     return VOCAB.map(v=>v.id);
   }
-  function draw(){
-    if(idx >= items.length){
-      const xpGain = correct*5;
-      addXp(xpGain); checkStreak(); recordActivity(xpGain);
-      const ratio = correct/items.length;
-      app.innerHTML = `<div class="card" style="text-align:center">
+
+  function finish(){
+    addXp(xpTotal); checkStreak(); recordActivity(xpTotal);
+    const ratio = correct/items.length;
+    const missedHtml = missed.length ? `
+      <div class="card">
+        <h3 style="margin:0 0 8px">Perlu diulang (${missed.length})</h3>
+        ${missed.slice(0,12).map(m=>`<div class="row" style="justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--border)"><span>${esc(m.q)}</span><b style="text-align:right">${esc(m.a)}</b></div>`).join('')}
+      </div>` : '';
+    app.innerHTML = `<div class="card" style="text-align:center">
         <h2>${ratio>=0.8?'Mantap! 🎉':ratio>=0.5?'Selesai! 👍':'Selesai 🙂'}</h2>
         <p>Benar: ${correct}/${items.length}</p>
-        <p class="muted">+${xpGain} XP</p>
-        <button class="btn" onclick="goto('home')">Kembali ke Home</button>
-      </div>`;
-      if(ratio>=0.5) fireConfetti();
-      return;
-    }
+        <p class="muted">+${xpTotal} XP</p>
+        <button class="btn" id="again-btn">Latihan Lagi</button>
+        <button class="btn outline" id="home-btn">Kembali ke Beranda</button>
+      </div>${missedHtml}`;
+    $('#again-btn').onclick = ()=> goto('quiz');
+    $('#home-btn').onclick = ()=> goto('home');
+    if(ratio>=0.5) fireConfetti();
+  }
+
+  function draw(){
+    if(idx >= items.length){ finish(); return; }
     const it = items[idx];
-    const wrongPool = pool(it.opts).filter(x=>x!==it.a);
-    const opts = [it.a, ...wrongPool.sort(()=>Math.random()-0.5).slice(0,3)].sort(()=>Math.random()-0.5);
+    const typed = (quizMode==='type') && TYPEABLE.includes(it.opts);
+    const isLast = idx === items.length-1;
+    let promptText = it.q;
+    let expected = [it.a];
+    let hint = '';
+    if(typed){
+      if(it.opts==='vocab'){
+        promptText = it.a;
+        const w0 = VOCAB.find(x=>x.jp===it.q);
+        expected = VOCAB.filter(x=>x.id===it.a).map(x=>x.ro);
+        if(w0 && !expected.includes(w0.ro)) expected.push(w0.ro);
+        hint = 'Tulis kata Jepangnya dalam romaji';
+      } else {
+        hint = 'Ketik cara bacanya dalam romaji';
+      }
+    }
+    const fs = promptText.length>12 ? '0.95' : promptText.length>6 ? '1.3' : '2.2';
     app.innerHTML = `
-      <div class="top"><span class="muted">${title} ${idx+1}/${items.length}</span><span class="pill">✓ ${correct}</span></div>
-      <div class="card" style="text-align:center"><div class="jp" style="font-size:${it.q.length>12?'0.95':it.q.length>6?'1.3':'2.2'}em">${it.q}</div></div>
-      <div id="opts"></div>`;
-    const optsEl = $('#opts');
-    optsEl.innerHTML = opts.map(o=>`<button class="opt-btn" data-o="${o}">${o}</button>`).join('');
-    optsEl.querySelectorAll('.opt-btn').forEach(b=>{
-      b.onclick = ()=>{
-        optsEl.querySelectorAll('.opt-btn').forEach(x=>x.onclick=null);
-        const isCorrect = b.dataset.o === it.a;
-        if(isCorrect){ b.classList.add('correct','pop'); correct++; }
-        else {
-          b.classList.add('wrong','shake');
-          optsEl.querySelectorAll('.opt-btn').forEach(x=>{ if(x.dataset.o===it.a) x.classList.add('correct'); });
+      <div class="quiz-progress"><div style="width:${Math.round(100*idx/items.length)}%"></div></div>
+      <div class="top"><span class="muted">${esc(title)} ${idx+1}/${items.length}</span><span class="pill">✓ ${correct}</span></div>
+      <div class="card" style="text-align:center"><div class="jp" style="font-size:${fs}em">${esc(promptText)}</div>${hint?`<p class="muted" style="margin:8px 0 0;font-size:0.82em">${hint}</p>`:''}</div>
+      <div id="answer-area"></div>
+      <div id="fb-area"></div>`;
+    let locked = false;
+
+    function afterAnswer(ok, note){
+      if(ok){ correct++; xpTotal += typed ? 8 : 5; }
+      const answerShow = typed ? expected.join(' / ') : it.a;
+      if(!ok) missed.push({q: promptText, a: answerShow});
+      if(it.track && it.key){
+        const seenObj = it.track === 'vocab' ? stats.vocabSeen : stats.grammarSeen;
+        const masteredObj = it.track === 'vocab' ? stats.vocabMastered : stats.grammarMastered;
+        seenObj[it.key] = true;
+        if(ok) masteredObj[it.key] = true;
+        save('nihongo_stats', stats);
+      }
+      const exp = explainFor(it);
+      const fb = $('#fb-area');
+      fb.innerHTML = `<div class="fb ${ok?'ok':'bad'}">
+        <h3 style="margin:0 0 6px">${ok?'✓ Benar!':'✗ Kurang tepat'}</h3>
+        ${!ok ? `<p style="margin:0 0 6px">Jawaban yang benar: <b>${esc(answerShow)}</b></p>` : ''}
+        ${note ? `<p style="margin:0 0 6px">${note}</p>` : ''}
+        ${exp ? `<div class="exp">${exp}</div>` : ''}
+        <button class="btn" id="next-btn" style="margin-top:12px">${isLast?'Lihat Hasil':'Lanjut'} →</button>
+      </div>`;
+      const nb = $('#next-btn');
+      nb.onclick = ()=>{ idx++; draw(); };
+      nb.focus({preventScroll:true});
+      fb.scrollIntoView({behavior:'smooth', block:'nearest'});
+    }
+
+    if(typed){
+      $('#answer-area').innerHTML = `
+        <input id="type-input" class="type-input" type="text" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ketik jawaban...">
+        <div class="row"><button class="btn outline" id="type-skip">Tidak tahu</button><button class="btn" id="type-submit">Periksa</button></div>`;
+      const inp = $('#type-input');
+      const submit = (skip)=>{
+        if(locked) return;
+        let res = 'wrong';
+        if(!skip){
+          res = checkTyped(inp.value, expected, it.opts==='vocab' || it.opts==='number');
+          if(res==='empty'){ inp.focus(); return; }
         }
-        if(it.track && it.key){
-          const seenObj = it.track === 'vocab' ? stats.vocabSeen : stats.grammarSeen;
-          const masteredObj = it.track === 'vocab' ? stats.vocabMastered : stats.grammarMastered;
-          seenObj[it.key] = true;
-          if(isCorrect) masteredObj[it.key] = true;
-          save('nihongo_stats', stats);
-        }
-        setTimeout(()=>{ idx++; draw(); }, 700);
+        locked = true;
+        inp.disabled = true; $('#type-submit').disabled = true; $('#type-skip').disabled = true;
+        const ok = (res==='exact' || res==='near');
+        inp.classList.add(ok?'ok':'bad');
+        if(ok) inp.classList.add('pop'); else inp.classList.add('shake');
+        afterAnswer(ok, res==='near' ? `Hampir persis! Penulisan bakunya <b>${esc(expected[0])}</b> (perhatikan vokal panjang).` : '');
       };
-    });
+      $('#type-submit').onclick = ()=> submit(false);
+      $('#type-skip').onclick = ()=> submit(true);
+      inp.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); submit(false); } });
+      inp.focus();
+    } else {
+      const wrongPool = [...new Set(pool(it.opts).filter(x=>x!==it.a))];
+      const opts = shuffleCopy([it.a, ...shuffleCopy(wrongPool).slice(0,3)]);
+      const area = $('#answer-area');
+      area.innerHTML = opts.map((o,i)=>`<button class="opt-btn" data-i="${i}">${esc(o)}</button>`).join('');
+      const btns = area.querySelectorAll('.opt-btn');
+      btns.forEach(b=>{
+        b.onclick = ()=>{
+          if(locked) return;
+          locked = true;
+          const ok = opts[Number(b.dataset.i)] === it.a;
+          if(ok){ b.classList.add('correct','pop'); }
+          else {
+            b.classList.add('wrong','shake');
+            btns.forEach(x=>{ if(opts[Number(x.dataset.i)]===it.a) x.classList.add('correct'); });
+          }
+          afterAnswer(ok, '');
+        };
+      });
+    }
   }
   draw();
 }
