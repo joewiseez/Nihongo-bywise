@@ -3,6 +3,7 @@ import { getAuth, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailL
 import { getFirestore, doc, getDoc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
 import { CHAPTERS, ALL_LESSONS } from './chapters.js';
+import { FURIGANA_READINGS, FURIGANA_CONVERSATIONS } from './furigana.js';
 import { HIRAGANA, KATAKANA, HIRAGANA_DAKUTEN, HIRAGANA_YOON, KATAKANA_DAKUTEN, KATAKANA_YOON, KANJI, GRAMMAR, VOCAB, DIGIT_KANJI, DIGIT_RO, buildNumber, NUMBERS, NUMBER_GROUPS, CONVERSATIONS, COUNTERS, READINGS } from './data.js';
 
 const fbApp = initializeApp(firebaseConfig);
@@ -55,7 +56,7 @@ function syncCloud(){
 }
 window.addEventListener('online', syncCloud);
 function normalizeStats(){
-  const d = {kanaKnown:{},katakanaKnown:{},vocabKnown:{},kanjiKnown:{},vocabMastered:{},vocabSeen:{},grammarMastered:{},grammarSeen:{},numberKnown:{},conversationKnown:{},dailyXp:{},srs:{},lessonsDone:{},counterKnown:{}};
+  const d = {kanaKnown:{},katakanaKnown:{},vocabKnown:{},kanjiKnown:{},vocabMastered:{},vocabSeen:{},grammarMastered:{},grammarSeen:{},numberKnown:{},conversationKnown:{},dailyXp:{},srs:{},lessonsDone:{},counterKnown:{},dailyLog:{}};
   for(const k in d){ if(!stats[k]) stats[k] = d[k]; }
   if(stats.todayCount === undefined) stats.todayCount = 0;
   if(stats.bestStreak === undefined) stats.bestStreak = stats.streak || 0;
@@ -153,6 +154,7 @@ if(!stats.conversationKnown) stats.conversationKnown = {};
 if(!stats.srs) stats.srs = {};
 if(!stats.lessonsDone) stats.lessonsDone = {};
 if(!stats.counterKnown) stats.counterKnown = {};
+if(!stats.dailyLog) stats.dailyLog = {};
 if(stats.todayCount === undefined) stats.todayCount = 0;
 if(stats.bestStreak === undefined) stats.bestStreak = stats.streak || 0;
 let numberSection = 0;
@@ -177,12 +179,152 @@ function checkStreak(){
   save('nihongo_stats', stats);
 }
 function addXp(n){ stats.xp += n; save('nihongo_stats', stats); }
-function recordActivity(xpGain){
+function recordActivity(xpGain, answers){
   const t = todayStr();
   if(stats.todayDate !== t){ stats.todayDate = t; stats.todayCount = 0; }
   stats.todayCount += 1;
   stats.dailyXp[t] = (stats.dailyXp[t]||0) + xpGain;
+  const log = todayLog();
+  log.sessions += 1;
+  log.answers += (answers || 0);
   save('nihongo_stats', stats);
+}
+function todayLog(){
+  const t = todayStr();
+  if(!stats.dailyLog) stats.dailyLog = {};
+  if(!stats.dailyLog[t]) stats.dailyLog[t] = {seconds:0, answers:0, sessions:0};
+  return stats.dailyLog[t];
+}
+function dailyTarget(){
+  const log = todayLog();
+  const targetMin = (profile && profile.time) || 15;
+  const doneMin = Math.floor(log.seconds/60);
+  return {log, targetMin, doneMin, pct: Math.min(100, Math.round(100*log.seconds/(targetMin*60))), met: log.seconds >= targetMin*60};
+}
+function dailyCardHtml(){
+  const d = dailyTarget();
+  const pastReminder = reminder.on && !d.met && new Date() >= reminderTimeToday();
+  return `<section class="daily-card" aria-label="Target belajar hari ini">
+    <div class="daily-top"><b>Target hari ini</b><span class="muted">${d.doneMin} dari ${d.targetMin} menit</span></div>
+    ${barHtml(d.pct)}
+    <p class="daily-note ${pastReminder?'warn':''}">${d.met
+      ? 'Target hari ini tercapai. Kerja bagus, sampai jumpa besok.'
+      : `${d.log.answers} soal dijawab, ${d.log.sessions} sesi kuis hari ini.` + (pastReminder ? ' Sudah lewat jam pengingatmu, yuk belajar sebentar lagi.' : '')}</p>
+  </section>`;
+}
+// catat waktu belajar aktif (halaman terlihat) tiap 15 detik
+let tickCount = 0;
+setInterval(()=>{
+  if(!profile || document.visibilityState !== 'visible') return;
+  todayLog().seconds += 15;
+  tickCount += 1;
+  try{ localStorage.setItem('nihongo_stats', JSON.stringify(stats)); }catch(e){}
+  if(tickCount % 8 === 0) syncCloud();
+}, 15000);
+// ---- pengingat harian ----
+let reminder = load('nihongo_reminder', {on:false, time:'19:00', lastNotified:null});
+function reminderTimeToday(){
+  const [h,m] = String(reminder.time || '19:00').split(':').map(Number);
+  const d = new Date(); d.setHours(h||19, m||0, 0, 0); return d;
+}
+async function checkReminder(){
+  if(!profile || !reminder.on) return;
+  if(new Date() < reminderTimeToday()) return;
+  if(dailyTarget().met) return;
+  if(reminder.lastNotified === todayStr()) return;
+  if(!('Notification' in window) || Notification.permission !== 'granted') return;
+  reminder.lastNotified = todayStr();
+  save('nihongo_reminder', reminder);
+  const title = 'Waktunya belajar Jepang';
+  const body = 'Target harianmu belum tercapai. Satu pelajaran pendek saja sudah cukup.';
+  try{
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    if(reg && reg.showNotification) await reg.showNotification(title, {body, icon:'assets/icon-192.png'});
+    else new Notification(title, {body});
+  }catch(e){ try{ new Notification(title, {body}); }catch(_){} }
+}
+setInterval(checkReminder, 60000);
+setTimeout(checkReminder, 4000);
+// ---- furigana ----
+let furiganaOn = load('nihongo_furigana', true) !== false;
+function rubyHtml(segments, plain){
+  if(!furiganaOn || !segments) return esc(plain);
+  return segments.map(([t,r])=> r ? `<ruby>${esc(t)}<rt>${esc(r)}</rt></ruby>` : esc(t)).join('');
+}
+function furiganaToggleHtml(){
+  return `<div class="furi-row"><span class="row-sub">Furigana</span>${seg([{v:'on',label:'Tampil'},{v:'off',label:'Sembunyi'}], furiganaOn?'on':'off', 'data-furi')}</div>`;
+}
+function wireFuriganaToggle(rerender){
+  app.querySelectorAll('[data-furi]').forEach(b=>{
+    b.onclick = ()=>{ furiganaOn = b.dataset.furi === 'on'; save('nihongo_furigana', furiganaOn); rerender(); };
+  });
+}
+// ---- urutan goresan (data KanjiVG, CC BY-SA 3.0) ----
+let kanaStrokeMode = false;
+async function fetchStrokeSvg(ch){
+  const code = ch.codePointAt(0).toString(16).padStart(5,'0');
+  const urls = [
+    `https://cdn.jsdelivr.net/gh/KanjiVG/kanjivg@master/kanji/${code}.svg`,
+    `https://raw.githubusercontent.com/KanjiVG/kanjivg/master/kanji/${code}.svg`,
+  ];
+  for(const url of urls){
+    try{
+      const res = await fetch(url);
+      if(res.ok) return await res.text();
+    }catch(e){}
+  }
+  return null;
+}
+function strokePanelHtml(svgText){
+  if(!svgText) return '<p class="lead">Data goresan belum bisa dimuat. Periksa koneksi internet, lalu coba lagi.</p>';
+  const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
+  const paths = [...doc.querySelectorAll('path')].map(p=>p.getAttribute('d')).filter(Boolean);
+  const nums = [...doc.querySelectorAll('text')].map(t=>({x:t.getAttribute('x'), y:t.getAttribute('y'), n:t.textContent.trim()}));
+  if(!paths.length) return '<p class="lead">Data goresan tidak tersedia untuk karakter ini.</p>';
+  return `<svg class="stroke-svg" viewBox="0 0 109 109" role="img" aria-label="Urutan goresan">
+    <line class="grid" x1="54.5" y1="0" x2="54.5" y2="109"/><line class="grid" x1="0" y1="54.5" x2="109" y2="54.5"/>
+    ${paths.map(d=>`<path class="sp" d="${d}"/>`).join('')}
+    ${nums.map(t=>`<text class="sn" x="${t.x}" y="${t.y}">${esc(t.n)}</text>`).join('')}
+  </svg>`;
+}
+function animateStrokes(root){
+  root.querySelectorAll('.stroke-svg').forEach(svg=>{
+    [...svg.querySelectorAll('.sp')].forEach((path,i)=>{
+      const len = path.getTotalLength();
+      path.style.transition = 'none';
+      path.style.strokeDasharray = String(len);
+      path.style.strokeDashoffset = String(len);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        path.style.transition = `stroke-dashoffset .65s ease ${i*0.75}s`;
+        path.style.strokeDashoffset = '0';
+      }));
+    });
+  });
+}
+async function openStroke(text, label){
+  const chars = [...text];
+  const back = document.createElement('div');
+  back.className = 'modal-back';
+  back.innerHTML = `<div class="modal-card" role="dialog" aria-modal="true" aria-label="Urutan goresan ${esc(text)}">
+    <div class="modal-head"><h2>${esc(text)}${label ? ` <span class="tag">${esc(label)}</span>` : ''}</h2>
+    <button class="icon-btn" type="button" data-close aria-label="Tutup">✕</button></div>
+    <div class="stroke-panels"><p class="lead">Memuat goresan…</p></div>
+    <div class="btn-row">
+      <button class="btn quiet" type="button" data-replay>Putar ulang</button>
+      <button class="btn quiet" type="button" data-speak-btn>Dengarkan</button>
+    </div>
+    <p class="stroke-credit" style="margin-top:14px">Angka merah menunjukkan urutan goresan. Data: KanjiVG (CC BY-SA 3.0), tersimpan di perangkat setelah pertama dibuka.</p>
+  </div>`;
+  document.body.appendChild(back);
+  const close = ()=> back.remove();
+  back.querySelector('[data-close]').onclick = close;
+  back.onclick = e=>{ if(e.target === back) close(); };
+  back.querySelector('[data-speak-btn]').onclick = ()=> speak(text);
+  const panels = back.querySelector('.stroke-panels');
+  const svgs = await Promise.all(chars.map(fetchStrokeSvg));
+  panels.innerHTML = svgs.map(s=>`<div class="stroke-panel">${strokePanelHtml(s)}</div>`).join('');
+  animateStrokes(panels);
+  back.querySelector('[data-replay]').onclick = ()=> animateStrokes(panels);
 }
 function getWeekData(){
   const days = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
@@ -472,6 +614,7 @@ function renderHome(){
     <section class="page-head">
       <button class="greet" id="greet" type="button" aria-label="Dengarkan sapaan">${g.jp}</button>
       <p class="lead" style="margin-top:6px">${g.ro}. ${g.id}.</p>
+      ${dailyCardHtml()}
       <div class="streak">
         <div class="seal sm" aria-hidden="true">${stats.streak}</div>
         <div><span class="row-title">${stats.streak} hari beruntun</span><span class="row-sub">Terbaik ${best} hari, ${sessionsToday} sesi hari ini</span></div>
@@ -648,6 +791,7 @@ function renderReading(){
     <section class="page-head">
       <h1>Membaca</h1>
       <p class="lead">Bacaan pendek level N5. Baca teks Jepangnya dulu, dengarkan suaranya, lalu kerjakan pertanyaannya.</p>
+      ${furiganaToggleHtml()}
     </section>
     ${order.map(i=>{
       const r = READINGS[i];
@@ -655,7 +799,7 @@ function renderReading(){
       return `
       <article class="gram" id="reading-${i}">
         <div class="gram-head"><span class="gram-pat">${esc(r.title)}</span>${done ? '<span class="tag on">Selesai</span>' : ''}</div>
-        <p class="reading-text jp">${esc(r.text)}</p>
+        <p class="reading-text jp">${rubyHtml(FURIGANA_READINGS[i], r.text)}</p>
         <div class="btn-row" style="margin-top:12px">
           <button class="btn quiet" type="button" data-speak="${esc(r.text)}">Dengarkan</button>
           <button class="btn quiet" type="button" data-toggle="${i}">Romaji & terjemahan</button>
@@ -671,6 +815,7 @@ function renderReading(){
     }).join('')}`;
   $('#back-btn').onclick = ()=> goto(materialReturn);
   wireSpeak();
+  wireFuriganaToggle(renderReading);
   app.querySelectorAll('[data-toggle]').forEach(b=>{
     b.onclick = ()=> $('#reading-detail-'+b.dataset.toggle).classList.toggle('hidden');
   });
@@ -711,11 +856,11 @@ function renderConversationDetail(){
   const done = !!stats.conversationKnown[conversationIndex];
   app.innerHTML = `
     ${backButton(conversationReturn==='lesson' ? 'Pelajaran' : 'Percakapan')}
-    <section class="page-head"><h1>${esc(c.title)}</h1></section>
+    <section class="page-head"><h1>${esc(c.title)}</h1>${furiganaToggleHtml()}</section>
     <div class="chat">
-      ${c.lines.map(l=>`
+      ${c.lines.map((l,li)=>`
         <div class="bubble ${l.sp.toLowerCase()}">
-          <div class="b-jp"><span>${esc(l.jp)}</span><button class="icon-btn" type="button" data-speak="${esc(l.jp)}" aria-label="Dengarkan">${ICON.speak}</button></div>
+          <div class="b-jp"><span>${rubyHtml(FURIGANA_CONVERSATIONS[conversationIndex] && FURIGANA_CONVERSATIONS[conversationIndex][li], l.jp)}</span><button class="icon-btn" type="button" data-speak="${esc(l.jp)}" aria-label="Dengarkan">${ICON.speak}</button></div>
           <span class="row-sub">${esc(l.ro)}</span>
           <span class="row-sub" style="color:var(--sumi)">${esc(l.id)}</span>
         </div>`).join('')}
@@ -723,6 +868,7 @@ function renderConversationDetail(){
     <div class="actions"><button class="btn ${done?'quiet':''}" id="conv-done" type="button">${done ? 'Sudah selesai dipelajari' : 'Tandai selesai dipelajari'}</button></div>`;
   $('#back-btn').onclick = ()=> goto(conversationReturn);
   wireSpeak();
+  wireFuriganaToggle(renderConversationDetail);
   $('#conv-done').onclick = ()=>{
     stats.conversationKnown[conversationIndex] = true;
     save('nihongo_stats', stats);
@@ -754,7 +900,8 @@ function renderKana(){
     ${backButton(materialReturn==='lesson' ? 'Pelajaran' : 'Belajar')}
     <section class="page-head">
       <h1>${isHira ? 'Hiragana' : 'Katakana'}</h1>
-      <p class="lead">${totalCount} karakter. Ketuk untuk mendengar dan menandai sudah hafal.</p>
+      <p class="lead">${totalCount} karakter. Ketuk untuk mendengar dan menandai sudah hafal, atau nyalakan mode goresan untuk melihat urutan menulisnya.</p>
+      <button class="mode-chip ${kanaStrokeMode?'on':''}" id="stroke-mode" type="button" aria-pressed="${kanaStrokeMode}">✎ Mode urutan goresan ${kanaStrokeMode?'aktif':'mati'}</button>
     </section>
     <div style="margin-top:22px">
       ${seg([{v:'hiragana',label:'Hiragana'},{v:'katakana',label:'Katakana'}], kanaMode, 'data-mode')}
@@ -773,8 +920,10 @@ function renderKana(){
   app.querySelectorAll('[data-sec]').forEach(b=>{
     b.onclick = ()=>{ kanaSection = b.dataset.sec; renderKana(); };
   });
+  $('#stroke-mode').onclick = ()=>{ kanaStrokeMode = !kanaStrokeMode; renderKana(); };
   app.querySelectorAll('.cell').forEach(c=>{
     c.onclick = ()=>{
+      if(kanaStrokeMode){ openStroke(c.dataset.jp); return; }
       speak(c.dataset.jp);
       known[c.dataset.jp] = true;
       c.classList.add('known');
@@ -810,6 +959,7 @@ function renderKanji(){
             <span class="row-sub">On: ${esc(item.on)}. Kun: ${esc(item.kun)}</span>
             <span class="row-sub">${esc(item.ex)}</span>
           </div>
+          <button class="icon-btn" type="button" data-stroke="${esc(item.k)}" aria-label="Urutan goresan ${esc(item.k)}" title="Urutan goresan">✎</button>
           <button class="check ${stats.kanjiKnown[item.k]?'on':''}" type="button" data-k="${esc(item.k)}" aria-label="Tandai hafal" aria-pressed="${!!stats.kanjiKnown[item.k]}">${ICON.check}</button>
         </div>`).join('')}
     </div>
@@ -817,6 +967,9 @@ function renderKanji(){
   $('#back-btn').onclick = ()=> goto(materialReturn);
   $('#quiz-btn').onclick = startKanjiQuiz;
   wireSpeak();
+  app.querySelectorAll('[data-stroke]').forEach(b=>{
+    b.onclick = ()=> openStroke(b.dataset.stroke);
+  });
   app.querySelectorAll('.check').forEach(b=>{
     b.onclick = ()=>{
       const k = b.dataset.k;
@@ -869,9 +1022,19 @@ function renderVocab(){
       <h1>Kosakata</h1>
       <p class="lead">${filtered.length} kata N5. Ketuk kata untuk melihat detail.</p>
     </section>
-    <p class="hint">Titik di kanan menunjukkan kekuatan hafalan: kosong berarti belum dicoba, garis berarti sedang dipelajari, penuh berarti sudah kuat.</p>
-    <div class="rows" id="vocab-list">
-      ${filtered.map(w=>{
+    <input class="input" type="search" id="vocab-search" placeholder="Cari kata: Jepang, romaji, arti, atau kategori" aria-label="Cari kosakata">
+    <p class="hint" id="vocab-count"></p>
+    <div class="rows" id="vocab-list"></div>
+    <div class="actions"><button class="btn" id="quiz-btn" type="button">Latihan kosakata N5</button></div>`;
+  const drawVocab = (q)=>{
+    const needle = (q||'').trim().toLowerCase();
+    const list = needle
+      ? filtered.filter(w=> [w.jp,w.ro,w.id,w.cat].some(x=>x.toLowerCase().includes(needle)))
+      : filtered;
+    $('#vocab-count').textContent = needle
+      ? `${list.length} kata cocok dengan "${q.trim()}".`
+      : 'Titik di kanan menunjukkan kekuatan hafalan: kosong berarti belum dicoba, garis berarti sedang dipelajari, penuh berarti sudah kuat.';
+    $('#vocab-list').innerHTML = list.length ? list.map(w=>{
         const e = store['v:'+w.jp];
         const state = !e ? '' : (e.b >= 3 ? 'strong' : 'try');
         const sched = e ? ' Ulang berikutnya: ' + (e.d <= now ? 'sekarang' : fmtIn(e.d-now)) + '.' : '';
@@ -884,19 +1047,20 @@ function renderVocab(){
           <button class="icon-btn" type="button" data-speak="${esc(w.jp)}" aria-label="Dengarkan ${esc(w.jp)}">${ICON.speak}</button>
           <div class="vdetail hidden">Kategori ${esc(w.cat)}, level ${esc(w.lvl)}.${sched}</div>
         </div>`;
-      }).join('')}
-    </div>
-    <div class="actions"><button class="btn" id="quiz-btn" type="button">Latihan kosakata N5</button></div>`;
+      }).join('') : '<p class="lead" style="padding:18px 0">Tidak ada kata yang cocok. Coba kata kunci lain.</p>';
+    wireSpeak();
+    app.querySelectorAll('.vmain').forEach(b=>{
+      b.onclick = ()=>{
+        const d = b.parentElement.querySelector('.vdetail');
+        const open = d.classList.toggle('hidden') === false;
+        b.setAttribute('aria-expanded', String(open));
+      };
+    });
+  };
+  drawVocab('');
+  $('#vocab-search').addEventListener('input', e=> drawVocab(e.target.value));
   $('#back-btn').onclick = ()=> goto(materialReturn);
   $('#quiz-btn').onclick = ()=> startVocabQuiz();
-  wireSpeak();
-  app.querySelectorAll('.vmain').forEach(b=>{
-    b.onclick = ()=>{
-      const d = b.parentElement.querySelector('.vdetail');
-      const open = d.classList.toggle('hidden') === false;
-      b.setAttribute('aria-expanded', String(open));
-    };
-  });
 }
 
 function shuffleArr(a){ return a.slice().sort(()=>Math.random()-0.5); }
@@ -1030,6 +1194,7 @@ function renderQuizHub(){
       </div>
       <div style="margin-top:14px">${barHtml(pct)}</div>
     </section>
+    ${dailyCardHtml()}
     ${hero}
     ${reviewN ? `
     <div class="rows" style="margin-top:18px">
@@ -1269,7 +1434,7 @@ function runQuiz(items, title, opts = {}){
         lessonNote = 'Skor minimal 60% untuk menyelesaikan pelajaran ini. Coba lagi, kamu pasti bisa.';
       }
     }
-    addXp(xpTotal); checkStreak(); recordActivity(xpTotal);
+    addXp(xpTotal); checkStreak(); recordActivity(xpTotal, items.length);
     const missedHtml = missed.length ? `
       <section class="section">
         <h2>Perlu diulang</h2>
@@ -1433,7 +1598,24 @@ function renderProfile(){
     <div id="srs-card"></div>
     <section class="section"><h2>Akun</h2><div id="login-card"></div></section>
     <section class="section"><h2>Tampilan</h2>${seg([{v:'system',label:'Sistem'},{v:'light',label:'Terang'},{v:'dark',label:'Gelap'}], curTheme, 'data-theme-opt')}</section>
-    <section class="section"><h2>Target harian</h2>${seg([10,15,30].map(t=>({v:t,label:t+' menit'})), profile.time, 'data-t')}</section>
+    <section class="section"><h2>Target harian</h2>
+      ${seg([5,10,15,30].map(t=>({v:t,label:t+' menit'})), profile.time, 'data-t')}
+      ${dailyCardHtml()}
+      <div class="reminder-row">
+        <span class="row-sub">Pengingat</span>
+        ${seg([{v:'on',label:'Aktif'},{v:'off',label:'Mati'}], reminder.on?'on':'off', 'data-reminder')}
+      </div>
+      <div class="reminder-row">
+        <label class="row-sub" for="reminder-time">Jam pengingat</label>
+        <input class="input" type="time" id="reminder-time" value="${esc(reminder.time || '19:00')}">
+        <button class="btn quiet" id="reminder-perm" type="button" style="width:auto;padding:12px 16px">Izinkan notifikasi</button>
+      </div>
+      <p class="hint" id="reminder-note"></p>
+    </section>
+    <section class="section"><h2>Furigana</h2>
+      <p class="hint">Bacaan kana kecil di atas kanji pada bacaan dan percakapan.</p>
+      ${seg([{v:'on',label:'Tampil'},{v:'off',label:'Sembunyi'}], furiganaOn?'on':'off', 'data-furi-set')}
+    </section>
     <section class="section"><h2>Data</h2><button class="btn quiet danger" id="reset-btn" type="button">Hapus semua progres</button></section>`;
   document.querySelectorAll('[data-theme-opt]').forEach(b=>{
     b.onclick = ()=>{ setTheme(b.dataset.themeOpt); renderProfile(); };
@@ -1459,17 +1641,45 @@ function renderProfile(){
   document.querySelectorAll('[data-t]').forEach(b=>{
     b.onclick = ()=>{ profile.time = Number(b.dataset.t); save('nihongo_profile', profile); renderProfile(); };
   });
+  document.querySelectorAll('[data-furi-set]').forEach(b=>{
+    b.onclick = ()=>{ furiganaOn = b.dataset.furiSet === 'on'; save('nihongo_furigana', furiganaOn); renderProfile(); };
+  });
+  const remNote = $('#reminder-note');
+  const permState = !('Notification' in window) ? 'Browser ini tidak mendukung notifikasi.'
+    : Notification.permission === 'granted' ? 'Notifikasi sudah diizinkan. Pengingat tampil sekali sehari kalau target belum tercapai, saat aplikasi dibuka atau berjalan di latar.'
+    : Notification.permission === 'denied' ? 'Notifikasi diblokir di pengaturan browser. Pengingat tetap tampil sebagai peringatan di kartu target.'
+    : 'Ketuk "Izinkan notifikasi" supaya pengingat bisa tampil. Tanpa izin, peringatan hanya tampil di kartu target.';
+  if(remNote) remNote.textContent = permState;
+  document.querySelectorAll('[data-reminder]').forEach(b=>{
+    b.onclick = async ()=>{
+      reminder.on = b.dataset.reminder === 'on';
+      save('nihongo_reminder', reminder);
+      if(reminder.on && 'Notification' in window && Notification.permission === 'default'){
+        try{ await Notification.requestPermission(); }catch(e){}
+      }
+      renderProfile();
+    };
+  });
+  const remTime = $('#reminder-time');
+  if(remTime) remTime.onchange = ()=>{ reminder.time = remTime.value || '19:00'; reminder.lastNotified = null; save('nihongo_reminder', reminder); };
+  const remPerm = $('#reminder-perm');
+  if(remPerm) remPerm.onclick = async ()=>{
+    if('Notification' in window && Notification.permission === 'default'){
+      try{ await Notification.requestPermission(); }catch(e){}
+    }
+    renderProfile();
+  };
   $('#reset-btn').onclick = ()=>{
     if(confirm('Hapus semua progres di browser ini?')){
       localStorage.removeItem('nihongo_stats');
       localStorage.removeItem('nihongo_profile');
-      profile=null; stats={xp:0,streak:0,lastDate:null,kanaKnown:{},katakanaKnown:{},vocabKnown:{},kanjiKnown:{},vocabMastered:{},vocabSeen:{},grammarMastered:{},grammarSeen:{},todayCount:0,todayDate:null,dailyXp:{},bestStreak:0,numberKnown:{},conversationKnown:{},srs:{},lessonsDone:{},counterKnown:{}};
+      profile=null; stats={xp:0,streak:0,lastDate:null,kanaKnown:{},katakanaKnown:{},vocabKnown:{},kanjiKnown:{},vocabMastered:{},vocabSeen:{},grammarMastered:{},grammarSeen:{},todayCount:0,todayDate:null,dailyXp:{},bestStreak:0,numberKnown:{},conversationKnown:{},srs:{},lessonsDone:{},counterKnown:{},dailyLog:{}};
       render();
     }
   };
 }
 
-function goto(t){ tab=t; render(); }
+function goto(t){ tab=t; render(); window.scrollTo(0,0); }
 window.goto = goto;
 window.startKanaQuiz = startKanaQuiz;
 window.startVocabQuiz = startVocabQuiz;
@@ -1506,6 +1716,18 @@ function render(){
 }
 
 nav.querySelectorAll('button').forEach(b=> b.onclick = ()=> goto(b.dataset.tab));
+document.addEventListener('keydown', e=>{
+  const tag = (e.target && e.target.tagName) || '';
+  if(tag==='INPUT' || tag==='TEXTAREA' || tag==='SELECT') return;
+  if(['1','2','3','4'].includes(e.key)){
+    const btns = app.querySelectorAll('#answer-area .opt');
+    const b = btns[Number(e.key)-1];
+    if(b && !b.disabled){ e.preventDefault(); b.click(); }
+  } else if(e.key==='Enter'){
+    const nb = document.querySelector('#next-btn');
+    if(nb){ e.preventDefault(); nb.click(); }
+  }
+});
 render();
 initAuth();
 

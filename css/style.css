@@ -249,3 +249,73 @@ nav button.active::before{content:"";position:absolute;top:-1px;left:32%;right:3
 
 /* teks Jepang: font gothic bulat yang jelas untuk pemula */
 .preview-chip,.reading-text,.reading-box{font-family:var(--jp-font);font-weight:500}
+
+/* ---------- tablet & PC: layout menyesuaikan layar lebar ---------- */
+@media (hover:hover){
+  .row-item:hover,.step:hover .row-title{color:var(--ai)}
+  .row-item:hover{background:var(--ai-wash)}
+  .opt:hover{border-color:var(--ai);background:var(--ai-wash)}
+  .cell:hover{background:var(--ai-wash)}
+  .btn:hover{filter:brightness(1.07)}
+  .btn.quiet:hover{background:var(--ai-wash)}
+  nav button:hover{color:var(--ai)}
+  .lesson-node:hover{transform:scale(1.06)}
+  .lesson-node:active{transform:translateY(3px)}
+  .back:hover{color:var(--ai)}
+}
+@media (min-width:640px){
+  .wrap,#topbar{max-width:680px}
+  .glyph-grid{grid-template-columns:repeat(5,1fr)}
+  .glyph-grid.cols-3{grid-template-columns:repeat(5,1fr)}
+  #answer-area{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #answer-area .opt{margin-bottom:0;height:100%}
+  #answer-area .type-input,#answer-area .btn-row{grid-column:1/-1}
+  .actions{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+}
+@media (min-width:900px){
+  /* navigasi bawah berubah jadi sidebar kiri */
+  nav{left:0;right:auto;top:0;bottom:0;width:232px;max-width:none;flex-direction:column;justify-content:flex-start;gap:6px;padding:96px 16px 24px;border-top:0;border-right:1px solid var(--line);background:var(--paper)}
+  nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:14px;padding:14px 16px;border-radius:12px;font-size:.98rem}
+  nav button.active{background:var(--ai-wash)}
+  nav button.active::before{left:0;right:auto;top:22%;bottom:22%;width:3px;height:auto;border-radius:0 3px 3px 0}
+  #topbar,.wrap{max-width:980px;margin-left:calc(232px + max(0px,(100vw - 232px - 980px)/2));margin-right:auto;padding-left:40px;padding-right:40px}
+  .wrap{padding-bottom:72px}
+  h1{font-size:2.6rem}
+  .glyph-grid{grid-template-columns:repeat(6,1fr)}
+  .glyph-grid.cols-3{grid-template-columns:repeat(5,1fr)}
+  #vocab-list{display:grid;grid-template-columns:1fr 1fr;column-gap:40px}
+  .continue-card{padding:30px}
+  .chapter-head{top:16px;padding:24px 28px}
+  .lesson-node{width:76px;height:76px}
+  .prompt{padding:56px 0 40px}
+  .bubble{max-width:72%}
+}
+
+/* ---------- furigana, target harian, urutan goresan ---------- */
+ruby{ruby-align:center}
+rt{font-size:.52em;color:var(--usuzumi);font-weight:500;letter-spacing:.02em}
+.reading-text{line-height:2.1}
+.b-jp span{line-height:1.9}
+.furi-row{display:flex;align-items:center;gap:12px;margin-top:18px}
+.furi-row .seg{flex:1}
+.daily-card{margin-top:20px;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--paper)}
+.daily-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}
+.daily-top b{font-size:1.05rem}
+.daily-card .bar{height:8px}
+.daily-note{margin-top:10px;color:var(--usuzumi);font-size:.88rem}
+.daily-note.warn{color:var(--hanko);font-weight:600}
+.modal-back{position:fixed;inset:0;z-index:90;background:rgba(10,8,32,.55);display:grid;place-items:center;padding:20px}
+.modal-card{background:var(--paper);color:var(--sumi);border-radius:20px;padding:22px;width:min(440px,100%);max-height:90vh;overflow:auto}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.modal-head h2{font-family:var(--jp-font)}
+.stroke-panels{display:flex;gap:12px;justify-content:center;margin:16px 0}
+.stroke-panel{flex:1;max-width:190px}
+.stroke-svg{width:100%;height:auto;background:var(--washi);border:1px solid var(--line);border-radius:12px}
+.stroke-svg .grid{stroke:var(--line);stroke-width:.6;stroke-dasharray:3 3}
+.stroke-svg .sp{fill:none;stroke:var(--sumi);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.stroke-svg .sn{fill:var(--hanko);font-size:8.5px;font-weight:700;font-family:var(--sans)}
+.stroke-credit{color:var(--usuzumi);font-size:.78rem;text-align:center}
+.mode-chip{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:9px 14px;border-radius:99px;border:1px solid var(--line);background:var(--paper);color:var(--usuzumi);font-size:.88rem;font-weight:600}
+.mode-chip.on{background:var(--ai);border-color:var(--ai);color:var(--on-ai)}
+input[type="time"].input{width:auto;margin:0}
+.reminder-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}

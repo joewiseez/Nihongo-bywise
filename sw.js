@@ -9,7 +9,7 @@
 //
 // Kalau nanti ada perubahan besar dan ingin memaksa cache lama dibuang,
 // naikkan nomor versi di bawah (v1 -> v2, dst).
-const CACHE_NAME = 'nihongo-bywise-v5';
+const CACHE_NAME = 'nihongo-bywise-v7';
 
 const APP_SHELL = [
   './',
@@ -20,6 +20,7 @@ const APP_SHELL = [
   './js/chapters.js',
   './js/data.js',
   './js/firebase-config.js',
+  './js/furigana.js',
   './assets/favicon-32.png',
   './assets/apple-touch-icon-180.png',
   './assets/logo-96.png',
@@ -33,6 +34,8 @@ const CACHEABLE_HOSTS = new Set([
   'fonts.googleapis.com',
   'fonts.gstatic.com',
   'www.gstatic.com',
+  'cdn.jsdelivr.net',
+  'raw.githubusercontent.com',
 ]);
 
 self.addEventListener('install', (event) => {
