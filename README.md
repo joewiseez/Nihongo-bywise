@@ -89,3 +89,23 @@ Kalau ada versi baru, aplikasi menampilkan tombol
 - Mau memaksa cache offline lama dibuang? Naikkan versi `CACHE_NAME` di `sw.js`.
 - `firebase-config.js` berisi konfigurasi client Firebase yang sama seperti
   sebelumnya di dalam HTML — konfigurasi ini memang terkirim ke browser.
+- Tampilan menyesuaikan layar: HP satu kolom dengan navigasi bawah,
+  tablet lebih lebar, PC (≥900px) memakai sidebar kiri dan konten
+  multi-kolom. Kuis di PC bisa dijawab dengan tombol 1–4 dan Enter.
+- Font teks Jepang memakai Zen Maru Gothic agar mudah dibaca pemula.
+- Furigana (bacaan kana di atas kanji) tampil di bacaan dan percakapan,
+  bisa disembunyikan lewat saklar di halaman tersebut atau di menu
+  Progres. Datanya ada di `js/furigana.js`.
+- Urutan goresan kana dan kanji: nyalakan "Mode urutan goresan" di
+  halaman Hiragana/Katakana, atau ketuk tombol ✎ di daftar Kanji.
+  Data goresan berasal dari KanjiVG (CC BY-SA 3.0) dan dimuat dari
+  CDN saat pertama dibuka, lalu tersimpan di cache untuk offline.
+- Target harian (5/10/15/30 menit) dilacak dari waktu belajar aktif,
+  jumlah soal, dan sesi kuis; kartunya tampil di Latihan dan Beranda.
+  Pengingat harian diatur di menu Progres — notifikasi tampil sekali
+  sehari kalau target belum tercapai saat aplikasi dibuka/berjalan.
+- Tes penempatan 26 soal dari semua bab (kartu di menu Latihan, bisa
+  diulang dari Progres) untuk melewati bab yang sudah dikuasai.
+- Pencarian tata bahasa, penanda "Sudah dibaca" di pustaka Belajar,
+  bunyi saat jawaban benar (bisa dimatikan di Progres), dan animasi
+  saat memilih jawaban pilihan ganda.

@@ -56,7 +56,7 @@ function syncCloud(){
 }
 window.addEventListener('online', syncCloud);
 function normalizeStats(){
-  const d = {kanaKnown:{},katakanaKnown:{},vocabKnown:{},kanjiKnown:{},vocabMastered:{},vocabSeen:{},grammarMastered:{},grammarSeen:{},numberKnown:{},conversationKnown:{},dailyXp:{},srs:{},lessonsDone:{},counterKnown:{},dailyLog:{}};
+  const d = {kanaKnown:{},katakanaKnown:{},vocabKnown:{},kanjiKnown:{},vocabMastered:{},vocabSeen:{},grammarMastered:{},grammarSeen:{},numberKnown:{},conversationKnown:{},dailyXp:{},srs:{},lessonsDone:{},counterKnown:{},dailyLog:{},materialRead:{}};
   for(const k in d){ if(!stats[k]) stats[k] = d[k]; }
   if(stats.todayCount === undefined) stats.todayCount = 0;
   if(stats.bestStreak === undefined) stats.bestStreak = stats.streak || 0;
@@ -155,6 +155,7 @@ if(!stats.srs) stats.srs = {};
 if(!stats.lessonsDone) stats.lessonsDone = {};
 if(!stats.counterKnown) stats.counterKnown = {};
 if(!stats.dailyLog) stats.dailyLog = {};
+if(!stats.materialRead) stats.materialRead = {};
 if(stats.todayCount === undefined) stats.todayCount = 0;
 if(stats.bestStreak === undefined) stats.bestStreak = stats.streak || 0;
 let numberSection = 0;
@@ -395,6 +396,26 @@ function speak(text){
       setTimeout(utter, 80); // cancel+langsung speak kadang menelan suara di Chrome
     } else utter();
   }catch(e){ speakOnline(text); }
+}
+let sfxOn = load('nihongo_sfx', true) !== false;
+let audioCtx = null;
+function playCorrectSound(){
+  if(!sfxOn) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    const t0 = audioCtx.currentTime;
+    [[1318.5,0],[1760,0.09]].forEach(([freq,delay])=>{
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine'; osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t0+delay);
+      gain.gain.exponentialRampToValueAtTime(0.16, t0+delay+0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0+delay+0.32);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(t0+delay); osc.stop(t0+delay+0.36);
+    });
+  }catch(e){}
 }
 function ttsStatusText(){
   loadTtsVoices();
@@ -659,19 +680,6 @@ function renderHome(){
     </section>
 
     <section class="section">
-      <h2>Kanji hari ini</h2>
-      <div class="kotd">
-        <button class="kotd-glyph" id="kotd" type="button" aria-label="Dengarkan ${esc(kd.k)}">${kd.k}</button>
-        <div class="kotd-info">
-          <div class="kotd-mean">${esc(kd.mean)}</div>
-          <span class="row-sub">On: ${esc(kd.on)}</span>
-          <span class="row-sub">Kun: ${esc(kd.kun)}</span>
-          <span class="row-sub" style="margin-top:8px">${esc(kd.ex)}</span>
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
       <h2>Hari ini</h2>
       <div class="rows">
         <button class="row-item" id="weak-row" type="button">
@@ -689,6 +697,19 @@ function renderHome(){
       <h2>Level ${lvl.level}</h2>
       <span class="row-sub" style="margin-bottom:10px">${lvl.cur} dari ${lvl.need} XP menuju level ${lvl.level+1}</span>
       ${barHtml(100*lvl.cur/lvl.need)}
+    </section>
+
+    <section class="section">
+      <h2>Kanji hari ini</h2>
+      <div class="kotd">
+        <button class="kotd-glyph" id="kotd" type="button" aria-label="Dengarkan ${esc(kd.k)}">${kd.k}</button>
+        <div class="kotd-info">
+          <div class="kotd-mean">${esc(kd.mean)}</div>
+          <span class="row-sub">On: ${esc(kd.on)}</span>
+          <span class="row-sub">Kun: ${esc(kd.kun)}</span>
+          <span class="row-sub" style="margin-top:8px">${esc(kd.ex)}</span>
+        </div>
+      </div>
     </section>
 
     <section class="section">
@@ -723,14 +744,14 @@ function renderBelajar(){
   const kanaTotal = HIRAGANA.length + HIRAGANA_DAKUTEN.length + HIRAGANA_YOON.length;
   const kataTotal = KATAKANA.length + KATAKANA_DAKUTEN.length + KATAKANA_YOON.length;
   const items = [
-    {glyph:'あ', title:'Hiragana', sub:'ひらがな', total:kanaTotal, done:Object.keys(stats.kanaKnown).length, tab:'kana', mode:'hiragana'},
-    {glyph:'ア', title:'Katakana', sub:'カタカナ', total:kataTotal, done:Object.keys(stats.katakanaKnown).length, tab:'kana', mode:'katakana'},
-    {glyph:'文', title:'Tata Bahasa', sub:'Pola kalimat N5', total:GRAMMAR.length, done:Object.keys(stats.grammarMastered).length, tab:'grammar'},
-    {glyph:'語', title:'Kosakata', sub:'Kata sehari-hari N5', total:VOCAB.length, done:Object.keys(stats.vocabMastered).length, tab:'vocab'},
-    {glyph:'数', title:'Angka & Kata Bilangan', sub:'1 sampai 100 dan counters', total:NUMBERS.length, done:Object.keys(stats.numberKnown).length, tab:'numbers'},
-    {glyph:'会', title:'Percakapan', sub:CONVERSATIONS.length+' situasi', total:CONVERSATIONS.length, done:Object.keys(stats.conversationKnown).length, tab:'conversations'},
-    {glyph:'読', title:'Membaca', sub:'Bacaan pendek N5', total:READINGS.length, done:READINGS.filter((r,i)=>stats.lessonsDone && stats.lessonsDone['bacaan-'+i]).length, tab:'reading'},
-    {glyph:'漢', title:'Kanji', sub:'Kanji dasar N5', total:KANJI.length, done:Object.keys(stats.kanjiKnown).length, tab:'kanji'},
+    {glyph:'あ', title:'Hiragana', sub:'ひらがな', total:kanaTotal, done:Object.keys(stats.kanaKnown).length, tab:'kana', mode:'hiragana', readKey:'hiragana'},
+    {glyph:'ア', title:'Katakana', sub:'カタカナ', total:kataTotal, done:Object.keys(stats.katakanaKnown).length, tab:'kana', mode:'katakana', readKey:'katakana'},
+    {glyph:'文', title:'Tata Bahasa', sub:'Pola kalimat N5', total:GRAMMAR.length, done:Object.keys(stats.grammarMastered).length, tab:'grammar', readKey:'grammar'},
+    {glyph:'語', title:'Kosakata', sub:'Kata sehari-hari N5', total:VOCAB.length, done:Object.keys(stats.vocabMastered).length, tab:'vocab', readKey:'vocab'},
+    {glyph:'数', title:'Angka & Kata Bilangan', sub:'1 sampai 100 dan counters', total:NUMBERS.length, done:Object.keys(stats.numberKnown).length, tab:'numbers', readKey:'numbers'},
+    {glyph:'会', title:'Percakapan', sub:CONVERSATIONS.length+' situasi', total:CONVERSATIONS.length, done:Object.keys(stats.conversationKnown).length, tab:'conversations', readKey:'conversations'},
+    {glyph:'読', title:'Membaca', sub:'Bacaan pendek N5', total:READINGS.length, done:READINGS.filter((r,i)=>stats.lessonsDone && stats.lessonsDone['bacaan-'+i]).length, tab:'reading', readKey:'reading'},
+    {glyph:'漢', title:'Kanji', sub:'Kanji dasar N5', total:KANJI.length, done:Object.keys(stats.kanjiKnown).length, tab:'kanji', readKey:'kanji'},
   ];
   const rec = weakestCategory();
   const recIdx = items.findIndex(it => it.tab === rec.tab && it.mode === rec.mode);
@@ -744,7 +765,7 @@ function renderBelajar(){
         const pct = Math.round(100*it.done/it.total);
         return `<button class="step" type="button" data-i="${i}">
           <span class="node" style="--p:${pct}"><span class="node-in">${it.glyph}</span></span>
-          <span class="row-main"><span class="row-title">${it.title}${i===recIdx ? '<span class="tag on">Lanjutkan</span>' : ''}</span><span class="row-sub">${it.sub}, ${it.done} dari ${it.total}</span></span>${ICON.chev}
+          <span class="row-main"><span class="row-title">${it.title}${i===recIdx ? '<span class="tag on">Lanjutkan</span>' : ''}${stats.materialRead && stats.materialRead[it.readKey] ? '<span class="tag">Sudah dibaca</span>' : ''}</span><span class="row-sub">${it.sub}, ${it.done} dari ${it.total}</span></span>${ICON.chev}
         </button>`;
       }).join('')}
     </div>`;
@@ -752,6 +773,9 @@ function renderBelajar(){
     b.onclick = ()=>{
       const it = items[Number(b.dataset.i)];
       if(it.mode){ kanaMode = it.mode; kanaSection = 'basic'; }
+      if(!stats.materialRead) stats.materialRead = {};
+      stats.materialRead[it.readKey] = true;
+      save('nihongo_stats', stats);
       materialReturn = 'belajar';
       goto(it.tab);
     };
@@ -1027,8 +1051,15 @@ function renderGrammar(){
       <h1>Tata bahasa</h1>
       <p class="lead">${GRAMMAR.length} pola kalimat N5, lengkap dengan kegunaan dan contoh.</p>
     </section>
-    <div style="border-top:1px solid var(--line);margin-top:22px">
-      ${GRAMMAR.map(g=>`
+    <input class="input" type="search" id="grammar-search" placeholder="Cari pola, arti, atau contoh" aria-label="Cari tata bahasa">
+    <p class="hint" id="grammar-count"></p>
+    <div style="border-top:1px solid var(--line);margin-top:6px" id="grammar-list"></div>
+    <div class="actions"><button class="btn" id="quiz-btn" type="button">Latihan tata bahasa</button></div>`;
+  const drawGrammar = (q)=>{
+    const needle = (q||'').trim().toLowerCase();
+    const list = needle ? GRAMMAR.filter(g=> [g.pattern,g.meaning,g.explain,g.ex.jp,g.ex.ro,g.ex.id].some(x=>x.toLowerCase().includes(needle))) : GRAMMAR;
+    $('#grammar-count').textContent = needle ? `${list.length} pola cocok dengan "${q.trim()}".` : '';
+    $('#grammar-list').innerHTML = list.length ? list.map(g=>`
         <article class="gram">
           <div class="gram-head"><span class="gram-pat">${esc(g.pattern)}</span><span class="tag">${esc(g.lvl)}</span></div>
           <span class="row-title">${esc(g.meaning)}</span>
@@ -1038,12 +1069,13 @@ function renderGrammar(){
             <span class="row-sub">${esc(g.ex.ro)}</span>
             <span class="row-sub">${esc(g.ex.id)}</span>
           </div>
-        </article>`).join('')}
-    </div>
-    <div class="actions"><button class="btn" id="quiz-btn" type="button">Latihan tata bahasa</button></div>`;
+        </article>`).join('') : '<p class="lead" style="padding:18px 0">Tidak ada pola yang cocok. Coba kata kunci lain.</p>';
+    wireSpeak();
+  };
+  drawGrammar('');
+  $('#grammar-search').addEventListener('input', e=> drawGrammar(e.target.value));
   $('#back-btn').onclick = ()=> goto(materialReturn);
   $('#quiz-btn').onclick = startGrammarQuiz;
-  wireSpeak();
 }
 
 function startGrammarQuiz(){
@@ -1232,6 +1264,10 @@ function renderQuizHub(){
       <div style="margin-top:14px">${barHtml(pct)}</div>
     </section>
     ${dailyCardHtml()}
+    ${stats.placementDone ? '' : `<div class="rows" style="margin-top:18px"><button class="row-item" id="hub-placement" type="button">
+      <span class="glyph">測</span>
+      <span class="row-main"><span class="row-title">Sudah bisa sebagian?</span><span class="row-sub">Ikuti tes penempatan singkat untuk melewati bab yang sudah kamu kuasai</span></span>${ICON.chev}
+    </button></div>`}
     ${hero}
     ${reviewN ? `
     <div class="rows" style="margin-top:18px">
@@ -1265,6 +1301,7 @@ function renderQuizHub(){
 
   $('#continue-btn').onclick = ()=> current ? openLesson(current.lesson.id) : startMixedQuiz();
   if(reviewN) $('#hub-review').onclick = startReviewQuiz;
+  const hubPlacement = $('#hub-placement'); if(hubPlacement) hubPlacement.onclick = startPlacementTest;
   if(reviewN) $('#hub-review2').onclick = startReviewQuiz;
   $('#hub-mixed').onclick = startMixedQuiz;
   $('#hub-listening').onclick = startListeningQuiz;
@@ -1337,6 +1374,66 @@ function mixedPool(){
     ...COUNTERS.flatMap(c=>c.examples.map(([jp,ro,id])=>({q:jp,a:ro,opts:'counter',sub:`${c.counter} — ${id}`}))),
     ...READINGS.flatMap(r=>r.questions.map(qq=>({q:qq.q,a:qq.a,opts:'reading',sub:r.text,wrong:qq.wrong}))),
   ];
+}
+function startPlacementTest(){
+  const sample = (arr,n)=> shuffleCopy(arr.slice()).slice(0,n);
+  const items = [
+    ...sample([...HIRAGANA,...HIRAGANA_DAKUTEN],4).map(([jp,ro])=>({q:jp,a:ro,opts:'kana',section:0})),
+    ...sample([...KATAKANA,...KATAKANA_DAKUTEN],3).map(([jp,ro])=>({q:jp,a:ro,opts:'katakana',section:1})),
+    ...sample(GRAMMAR,4).map(g=>({q:g.pattern,a:g.meaning,opts:'grammar',section:2})),
+    ...sample(VOCAB,5).map(w=>({q:w.jp,a:w.id,opts:'vocab',section:3})),
+    ...sample(NUMBERS,2).map(n=>({q:n.kanji,a:n.ro,opts:'number',section:4})),
+    ...sample(COUNTERS.flatMap(c=>c.examples),1).map(([jp,ro])=>({q:jp,a:ro,opts:'counter',section:4})),
+    ...sample(CONVERSATIONS.flatMap(c=>c.lines),2).map(l=>({q:l.jp,a:l.id,opts:'conversation',section:5})),
+    ...sample(READINGS.flatMap(r=>r.questions.map(qq=>({q:qq.q,a:qq.a,opts:'reading',wrong:qq.wrong}))),2).map(it=>({...it,section:6})),
+    ...sample(KANJI,3).map(k=>({q:k.k,a:k.mean,opts:'kanji',section:7})),
+  ];
+  app.innerHTML = `<section class="page-head"><h1>Tes penempatan</h1>
+    <p class="lead">${items.length} soal singkat dari semua bab. Hasilnya menentukan bab mana yang bisa kamu lewati. Tidak ada XP dan tidak memengaruhi ulasan, jadi jawab sejujurnya.</p></section>
+    <div class="actions"><button class="btn" id="placement-start" type="button">Mulai tes</button>
+    <button class="btn quiet" id="placement-cancel" type="button">Batal</button></div>`;
+  $('#placement-cancel').onclick = ()=> goto('quiz');
+  $('#placement-start').onclick = ()=> runQuiz(items, 'Tes penempatan', {max:items.length, noSrs:true,
+    onFinish: ({results})=> showPlacementResult(results)});
+}
+function showPlacementResult(results){
+  const sections = CHAPTERS.map((ch,ci)=>{
+    const mine = results.filter(r=>r.item.section===ci);
+    const ok = mine.filter(r=>r.ok).length;
+    return {ci, title:ch.title, ok, total:mine.length, pass: mine.length>0 && ok/mine.length >= 0.6};
+  });
+  let unlockUntil = 0;
+  while(unlockUntil < sections.length && sections[unlockUntil].pass) unlockUntil++;
+  const apply = ()=>{
+    if(!stats.lessonsDone) stats.lessonsDone = {};
+    CHAPTERS.forEach((ch,ci)=>{
+      if(ci < unlockUntil) ch.lessons.forEach(l=>{ stats.lessonsDone[l.id] = Date.now(); });
+    });
+    results.filter(r=>r.ok).forEach(({item})=>{
+      if(item.opts==='kana') stats.kanaKnown[item.q] = true;
+      else if(item.opts==='katakana') stats.katakanaKnown[item.q] = true;
+      else if(item.opts==='vocab') stats.vocabMastered[item.q] = true;
+      else if(item.opts==='grammar') stats.grammarMastered[item.q] = true;
+      else if(item.opts==='kanji') stats.kanjiKnown[item.q] = true;
+    });
+    stats.placementDone = Date.now();
+    save('nihongo_stats', stats);
+    goto('quiz');
+  };
+  app.innerHTML = `<section class="result"><div class="seal stamp" aria-hidden="true">測</div>
+    <h1>Hasil tes penempatan</h1>
+    <p class="lead">${unlockUntil===0 ? 'Kamu mulai dari Bab 1. Itu awal yang bagus, fondasinya jadi kuat.'
+      : unlockUntil>=CHAPTERS.length ? 'Semua bab lulus. Kamu bisa mengulang pelajaran mana pun atau lanjut ke latihan campuran.'
+      : `Kamu bisa melewati ${unlockUntil} bab pertama dan mulai dari Bab ${unlockUntil+1} · ${esc(CHAPTERS[unlockUntil].title)}.`}</p></section>
+    <div class="rows" style="margin-top:18px">
+      ${sections.map(sec=>`<div class="kv"><span>Bab ${sec.ci+1} · ${esc(sec.title)}</span><b>${sec.ok}/${sec.total} ${sec.pass?'✓':''}</b></div>`).join('')}
+    </div>
+    <div class="actions">
+      <button class="btn" id="placement-apply" type="button">${unlockUntil===0 ? 'Mulai dari Bab 1' : 'Terapkan hasil ini'}</button>
+      <button class="btn quiet" id="placement-skip" type="button">Tidak, mulai dari awal saja</button>
+    </div>`;
+  $('#placement-apply').onclick = apply;
+  $('#placement-skip').onclick = ()=>{ stats.placementDone = Date.now(); save('nihongo_stats', stats); goto('quiz'); };
 }
 function startMixedQuiz(){
   runQuiz(mixedPool(), 'Campuran');
@@ -1442,6 +1539,7 @@ function runQuiz(items, title, opts = {}){
   items.forEach(it=>{ it._type = !it.listen && TYPEABLE.includes(it.opts) && Math.random() < 0.5; });  // ketik/pilihan acak per soal
   let idx=0, correct=0, xpTotal=0;
   const missed = [];
+  const results = [];
   function pool(kind){
     if(kind==='kana') return HIRAGANA.map(h=>h[1]);
     if(kind==='katakana') return KATAKANA.map(h=>h[1]);
@@ -1471,6 +1569,7 @@ function runQuiz(items, title, opts = {}){
         lessonNote = 'Skor minimal 60% untuk menyelesaikan pelajaran ini. Coba lagi, kamu pasti bisa.';
       }
     }
+    if(opts.onFinish){ opts.onFinish({correct, total:items.length, missed, results}); return; }
     addXp(xpTotal); checkStreak(); recordActivity(xpTotal, items.length);
     const missedHtml = missed.length ? `
       <section class="section">
@@ -1531,11 +1630,12 @@ function runQuiz(items, title, opts = {}){
     let locked = false;
 
     function afterAnswer(ok, note){
-      if(ok){ correct++; xpTotal += typed ? 8 : 5; }
+      results.push({item:it, ok});
+      if(ok){ correct++; xpTotal += typed ? 8 : 5; playCorrectSound(); }
       const answerShow = typed ? expected.join(' / ') : it.a;
       if(!ok) missed.push({q: promptText, a: answerShow});
-      const sk = srsKeyOf(it);
-      srsUpdate(sk, ok);
+      const sk = opts.noSrs ? null : srsKeyOf(it);
+      if(sk) srsUpdate(sk, ok);
       if(it.opts==='vocab'){ stats.vocabSeen[it.q] = true; if(ok) stats.vocabMastered[it.q] = true; }
       else if(it.opts==='grammar'){ stats.grammarSeen[it.q] = true; if(ok) stats.grammarMastered[it.q] = true; }
       else if(it.opts==='counter' && ok){ if(!stats.counterKnown) stats.counterKnown = {}; stats.counterKnown[it.q] = true; }
@@ -1586,18 +1686,22 @@ function runQuiz(items, title, opts = {}){
         : [...new Set(pool(it.opts).filter(x=>x!==it.a))];
       const opts = shuffleCopy([it.a, ...shuffleCopy(wrongPool).slice(0,3)]);
       const area = $('#answer-area');
-      area.innerHTML = opts.map((o,i)=>`<button class="opt" type="button" data-i="${i}">${esc(o)}</button>`).join('');
+      area.innerHTML = opts.map((o,i)=>`<button class="opt opt-in" type="button" data-i="${i}" style="--i:${i}"><span class="opt-label">${esc(o)}</span><span class="opt-mark" aria-hidden="true"></span></button>`).join('');
       const btns = area.querySelectorAll('.opt');
       btns.forEach(b=>{
         b.onclick = ()=>{
           if(locked) return;
           locked = true;
           const ok = opts[Number(b.dataset.i)] === it.a;
-          if(ok){ b.classList.add('correct','pop'); }
-          else {
-            b.classList.add('wrong','shake');
-            btns.forEach(x=>{ if(opts[Number(x.dataset.i)]===it.a) x.classList.add('correct'); });
-          }
+          b.classList.add('picked');
+          btns.forEach(x=>{
+            x.disabled = true;
+            const isAnswer = opts[Number(x.dataset.i)]===it.a;
+            if(isAnswer){ x.classList.add('correct'); x.querySelector('.opt-mark').textContent = '✓'; }
+            else if(x !== b) x.classList.add('dim');
+          });
+          if(ok){ b.classList.add('pop'); }
+          else { b.classList.add('wrong','shake'); b.querySelector('.opt-mark').textContent = '✕'; }
           afterAnswer(ok, '');
         };
       });
@@ -1652,10 +1756,15 @@ function renderProfile(){
     <section class="section"><h2>Suara</h2>
       <p class="hint" id="tts-status"></p>
       <button class="btn quiet" id="tts-test" type="button">Tes suara: こんにちは</button>
+      <div class="furi-row"><span class="row-sub">Bunyi jawaban benar</span>${seg([{v:'on',label:'Bunyi'},{v:'off',label:'Diam'}], sfxOn?'on':'off', 'data-sfx')}</div>
     </section>
     <section class="section"><h2>Furigana</h2>
       <p class="hint">Bacaan kana kecil di atas kanji pada bacaan dan percakapan.</p>
       ${seg([{v:'on',label:'Tampil'},{v:'off',label:'Sembunyi'}], furiganaOn?'on':'off', 'data-furi-set')}
+    </section>
+    <section class="section"><h2>Tes penempatan</h2>
+      <p class="hint">Ulangi tes untuk melewati bab yang sudah kamu kuasai.</p>
+      <button class="btn quiet" id="placement-btn" type="button">Ikuti tes penempatan</button>
     </section>
     <section class="section"><h2>Data</h2><button class="btn quiet danger" id="reset-btn" type="button">Hapus semua progres</button></section>`;
   document.querySelectorAll('[data-theme-opt]').forEach(b=>{
@@ -1686,6 +1795,9 @@ function renderProfile(){
   if(ttsStatus) ttsStatus.textContent = ttsStatusText();
   const ttsTest = $('#tts-test');
   if(ttsTest) ttsTest.onclick = ()=> speak('こんにちは。日本語を勉強しましょう。');
+  document.querySelectorAll('[data-sfx]').forEach(b=>{
+    b.onclick = ()=>{ sfxOn = b.dataset.sfx === 'on'; save('nihongo_sfx', sfxOn); if(sfxOn) playCorrectSound(); renderProfile(); };
+  });
   document.querySelectorAll('[data-furi-set]').forEach(b=>{
     b.onclick = ()=>{ furiganaOn = b.dataset.furiSet === 'on'; save('nihongo_furigana', furiganaOn); renderProfile(); };
   });
@@ -1714,11 +1826,13 @@ function renderProfile(){
     }
     renderProfile();
   };
+  const placementBtn = $('#placement-btn');
+  if(placementBtn) placementBtn.onclick = startPlacementTest;
   $('#reset-btn').onclick = ()=>{
     if(confirm('Hapus semua progres di browser ini?')){
       localStorage.removeItem('nihongo_stats');
       localStorage.removeItem('nihongo_profile');
-      profile=null; stats={xp:0,streak:0,lastDate:null,kanaKnown:{},katakanaKnown:{},vocabKnown:{},kanjiKnown:{},vocabMastered:{},vocabSeen:{},grammarMastered:{},grammarSeen:{},todayCount:0,todayDate:null,dailyXp:{},bestStreak:0,numberKnown:{},conversationKnown:{},srs:{},lessonsDone:{},counterKnown:{},dailyLog:{}};
+      profile=null; stats={xp:0,streak:0,lastDate:null,kanaKnown:{},katakanaKnown:{},vocabKnown:{},kanjiKnown:{},vocabMastered:{},vocabSeen:{},grammarMastered:{},grammarSeen:{},todayCount:0,todayDate:null,dailyXp:{},bestStreak:0,numberKnown:{},conversationKnown:{},srs:{},lessonsDone:{},counterKnown:{},dailyLog:{},materialRead:{}};
       render();
     }
   };

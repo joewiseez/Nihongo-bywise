@@ -1,5 +1,5 @@
 :root{
-  --washi:#f7f7fb; --paper:#ffffff; --sumi:#0f0d26; --usuzumi:#5d5a7a; --nezumi:#9391ad;
+  --washi:#f7f7fb; --paper:#ffffff; --sumi:#0f0d26; --usuzumi:#4c4a6b; --nezumi:#6f6d8f;
   --line:#e3e2ee; --ai:#433bff; --ai-deep:#2f27ce; --ai-wash:#ecebff; --on-ai:#ffffff;
   --hanko:#d43b2e; --good:#17724a; --good-wash:#e6f5ee; --bad:#b42f2f; --bad-wash:#fbeaea;
   --m1:#cfccff; --m2:#9f9aff; --m3:#6d66ff; --m4:#2f27ce;
@@ -12,14 +12,14 @@
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --washi:#0b0a1a; --paper:#141330; --sumi:#f2f1fb; --usuzumi:#a9a7c6; --nezumi:#6f6d91;
+    --washi:#0b0a1a; --paper:#141330; --sumi:#f2f1fb; --usuzumi:#c0bed8; --nezumi:#a5a3c4;
     --line:#2a2850; --ai:#8179ff; --ai-deep:#aaa5ff; --ai-wash:#1f1d4a; --on-ai:#0b0a1a;
     --hanko:#ee6a5c; --good:#55c796; --good-wash:#12281f; --bad:#f07a7a; --bad-wash:#2d1517;
     --m1:#34317a; --m2:#4d49b5; --m3:#7f78ff; --m4:#b8b3ff; color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --washi:#0b0a1a; --paper:#141330; --sumi:#f2f1fb; --usuzumi:#a9a7c6; --nezumi:#6f6d91;
+  --washi:#0b0a1a; --paper:#141330; --sumi:#f2f1fb; --usuzumi:#c0bed8; --nezumi:#a5a3c4;
   --line:#2a2850; --ai:#8179ff; --ai-deep:#aaa5ff; --ai-wash:#1f1d4a; --on-ai:#0b0a1a;
   --hanko:#ee6a5c; --good:#55c796; --good-wash:#12281f; --bad:#f07a7a; --bad-wash:#2d1517;
   --m1:#34317a; --m2:#4d49b5; --m3:#7f78ff; --m4:#b8b3ff; color-scheme:dark;
@@ -319,3 +319,17 @@ rt{font-size:.52em;color:var(--usuzumi);font-weight:500;letter-spacing:.02em}
 .mode-chip.on{background:var(--ai);border-color:var(--ai);color:var(--on-ai)}
 input[type="time"].input{width:auto;margin:0}
 .reminder-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+
+/* ---------- animasi pilihan ganda & umpan balik ---------- */
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;transition:transform .15s ease,background .2s ease,border-color .2s ease,opacity .25s ease}
+.opt-in{animation:optIn .35s ease both;animation-delay:calc(var(--i,0)*70ms)}
+@keyframes optIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.opt .opt-mark{font-weight:800;font-size:1.1rem;opacity:0;transform:scale(.4);transition:opacity .2s ease,transform .25s cubic-bezier(.2,1.6,.4,1)}
+.opt.correct .opt-mark{color:var(--good);opacity:1;transform:scale(1)}
+.opt.wrong .opt-mark{color:var(--bad);opacity:1;transform:scale(1)}
+.opt.picked{transform:scale(1.02)}
+.opt.dim{opacity:.45}
+.opt:disabled{cursor:default;color:var(--sumi)}
+.fb{animation:fbIn .35s ease both}
+@keyframes fbIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.opt-in,.fb{animation:none}}
