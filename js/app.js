@@ -348,23 +348,60 @@ if('speechSynthesis' in window){
   loadTtsVoices();
   speechSynthesis.onvoiceschanged = loadTtsVoices;
 }
+let ttsAudio = null;
+function speakOnline(text){
+  // Cadangan suara online (Google Translate TTS) untuk perangkat tanpa
+  // suara Jepang bawaan, misalnya Chrome/Brave di Linux.
+  const chunks = [];
+  let rest = String(text).trim();
+  while(rest.length > 180){
+    let cut = Math.max(rest.lastIndexOf('。',180), rest.lastIndexOf('、',180), rest.lastIndexOf(' ',180));
+    if(cut < 40) cut = 180; else cut += 1;
+    chunks.push(rest.slice(0,cut)); rest = rest.slice(cut);
+  }
+  if(rest) chunks.push(rest);
+  let i = 0;
+  const playNext = ()=>{
+    if(i >= chunks.length) return;
+    const url = 'https://translate.google.com/translate_tts?ie=UTF-8&tl=ja&client=tw-ob&q=' + encodeURIComponent(chunks[i]);
+    ttsAudio = new Audio(url);
+    ttsAudio.onended = ()=>{ i += 1; playNext(); };
+    ttsAudio.onerror = ()=>{ i += 1; playNext(); };
+    ttsAudio.play().catch(()=>{});
+  };
+  playNext();
+}
 function speak(text){
   try{
-    if(!('speechSynthesis' in window)){
-      if(!ttsWarnedOnce){ ttsWarnedOnce = true; alert('Browser ini tidak mendukung text-to-speech. Coba pakai Chrome terbaru.'); }
+    loadTtsVoices();
+    const jaVoice = ttsVoices.find(v => v.lang && v.lang.toLowerCase().startsWith('ja'));
+    if(!jaVoice){
+      // tidak ada suara Jepang di perangkat: pakai suara online
+      if(ttsAudio){ try{ ttsAudio.pause(); }catch(e){} }
+      if('speechSynthesis' in window) speechSynthesis.cancel();
+      speakOnline(text);
       return;
     }
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'ja-JP';
-    const jaVoice = ttsVoices.find(v => v.lang && v.lang.toLowerCase().startsWith('ja'));
-    if(jaVoice) u.voice = jaVoice;
-    else if(ttsVoices.length && !ttsWarnedOnce){
-      ttsWarnedOnce = true;
-      alert('HP kamu belum punya suara Bahasa Jepang untuk text-to-speech. Coba install/aktifkan "Google Text-to-Speech" + paket bahasa Jepang lewat Setelan HP > Sistem > Bahasa & Input > Text-to-speech.');
-    }
-    speechSynthesis.speak(u);
-  }catch(e){}
+    if(ttsAudio){ try{ ttsAudio.pause(); }catch(e){} }
+    const utter = ()=>{
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ja-JP';
+      u.voice = jaVoice;
+      u.rate = 0.92;
+      speechSynthesis.speak(u);
+    };
+    if(speechSynthesis.speaking || speechSynthesis.pending){
+      speechSynthesis.cancel();
+      setTimeout(utter, 80); // cancel+langsung speak kadang menelan suara di Chrome
+    } else utter();
+  }catch(e){ speakOnline(text); }
+}
+function ttsStatusText(){
+  loadTtsVoices();
+  const jaVoice = ttsVoices.find(v => v.lang && v.lang.toLowerCase().startsWith('ja'));
+  if(jaVoice) return 'Suara Jepang perangkat terdeteksi: ' + jaVoice.name + ' (' + jaVoice.lang + '). Suara bekerja juga saat offline.';
+  if(!('speechSynthesis' in window)) return 'Browser ini tidak mendukung text-to-speech bawaan, jadi suara memakai layanan online dan butuh internet.';
+  return 'Perangkat ini tidak punya suara Bahasa Jepang bawaan (umum di Chrome/Brave Linux), jadi suara memakai layanan online dan butuh internet. Di HP Android/iPhone biasanya suara bawaan tersedia.';
 }
 
 
@@ -1612,6 +1649,10 @@ function renderProfile(){
       </div>
       <p class="hint" id="reminder-note"></p>
     </section>
+    <section class="section"><h2>Suara</h2>
+      <p class="hint" id="tts-status"></p>
+      <button class="btn quiet" id="tts-test" type="button">Tes suara: こんにちは</button>
+    </section>
     <section class="section"><h2>Furigana</h2>
       <p class="hint">Bacaan kana kecil di atas kanji pada bacaan dan percakapan.</p>
       ${seg([{v:'on',label:'Tampil'},{v:'off',label:'Sembunyi'}], furiganaOn?'on':'off', 'data-furi-set')}
@@ -1641,6 +1682,10 @@ function renderProfile(){
   document.querySelectorAll('[data-t]').forEach(b=>{
     b.onclick = ()=>{ profile.time = Number(b.dataset.t); save('nihongo_profile', profile); renderProfile(); };
   });
+  const ttsStatus = $('#tts-status');
+  if(ttsStatus) ttsStatus.textContent = ttsStatusText();
+  const ttsTest = $('#tts-test');
+  if(ttsTest) ttsTest.onclick = ()=> speak('こんにちは。日本語を勉強しましょう。');
   document.querySelectorAll('[data-furi-set]').forEach(b=>{
     b.onclick = ()=>{ furiganaOn = b.dataset.furiSet === 'on'; save('nihongo_furigana', furiganaOn); renderProfile(); };
   });
