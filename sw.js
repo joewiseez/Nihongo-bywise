@@ -9,7 +9,7 @@
 //
 // Kalau nanti ada perubahan besar dan ingin memaksa cache lama dibuang,
 // naikkan nomor versi di bawah (v1 -> v2, dst).
-const CACHE_NAME = 'nihongo-bywise-v1';
+const CACHE_NAME = 'nihongo-bywise-v4';
 
 const APP_SHELL = [
   './',
@@ -17,6 +17,7 @@ const APP_SHELL = [
   './manifest.json',
   './css/style.css',
   './js/app.js',
+  './js/chapters.js',
   './js/data.js',
   './js/firebase-config.js',
   './assets/favicon-32.png',

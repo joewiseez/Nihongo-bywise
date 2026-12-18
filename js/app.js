@@ -2,7 +2,8 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
-import { HIRAGANA, KATAKANA, HIRAGANA_DAKUTEN, HIRAGANA_YOON, KATAKANA_DAKUTEN, KATAKANA_YOON, KANJI, GRAMMAR, VOCAB, DIGIT_KANJI, DIGIT_RO, buildNumber, NUMBERS, NUMBER_GROUPS, CONVERSATIONS } from './data.js';
+import { CHAPTERS, ALL_LESSONS } from './chapters.js';
+import { HIRAGANA, KATAKANA, HIRAGANA_DAKUTEN, HIRAGANA_YOON, KATAKANA_DAKUTEN, KATAKANA_YOON, KANJI, GRAMMAR, VOCAB, DIGIT_KANJI, DIGIT_RO, buildNumber, NUMBERS, NUMBER_GROUPS, CONVERSATIONS, COUNTERS, READINGS } from './data.js';
 
 const fbApp = initializeApp(firebaseConfig);
 const auth = getAuth(fbApp);
@@ -54,7 +55,7 @@ function syncCloud(){
 }
 window.addEventListener('online', syncCloud);
 function normalizeStats(){
-  const d = {kanaKnown:{},katakanaKnown:{},vocabKnown:{},kanjiKnown:{},vocabMastered:{},vocabSeen:{},grammarMastered:{},grammarSeen:{},numberKnown:{},conversationKnown:{},dailyXp:{},srs:{}};
+  const d = {kanaKnown:{},katakanaKnown:{},vocabKnown:{},kanjiKnown:{},vocabMastered:{},vocabSeen:{},grammarMastered:{},grammarSeen:{},numberKnown:{},conversationKnown:{},dailyXp:{},srs:{},lessonsDone:{},counterKnown:{}};
   for(const k in d){ if(!stats[k]) stats[k] = d[k]; }
   if(stats.todayCount === undefined) stats.todayCount = 0;
   if(stats.bestStreak === undefined) stats.bestStreak = stats.streak || 0;
@@ -150,11 +151,17 @@ if(!stats.dailyXp) stats.dailyXp = {};
 if(!stats.numberKnown) stats.numberKnown = {};
 if(!stats.conversationKnown) stats.conversationKnown = {};
 if(!stats.srs) stats.srs = {};
+if(!stats.lessonsDone) stats.lessonsDone = {};
+if(!stats.counterKnown) stats.counterKnown = {};
 if(stats.todayCount === undefined) stats.todayCount = 0;
 if(stats.bestStreak === undefined) stats.bestStreak = stats.streak || 0;
 let numberSection = 0;
 let conversationIndex = 0;
-let tab = 'home';
+let readingIndex = 0;
+let tab = 'quiz'; // menu utama: jalur belajar per bab
+let currentLessonId = null;
+let materialReturn = 'belajar';
+let conversationReturn = 'conversations';
 let kanaMode = 'hiragana';
 let kanaSection = 'basic';
 let vocabLevel = 'N5';
@@ -257,7 +264,7 @@ function kanjiOfTheDay(){
 function renderOnboarding(){
   nav.classList.add('hidden');
   const sel = {level:'Beginner', goal:'JLPT', time:15};
-  const levels = ['Beginner','N5','N4'].map(v=>({v, label:v}));
+  const levels = ['Beginner','N5'].map(v=>({v, label:v}));
   const goals = ['JLPT','Percakapan','Kerja'].map(v=>({v, label:v}));
   const times = [10,15,30].map(v=>({v, label:v+' menit'}));
   app.innerHTML = `
@@ -286,7 +293,7 @@ function renderOnboarding(){
     profile = {...sel};
     save('nihongo_profile', profile);
     checkStreak();
-    tab = 'home';
+    tab = 'quiz';
     render();
   };
 }
@@ -328,6 +335,8 @@ function srsKeyOf(it){
     case 'number': return 'n:'+it.q;
     case 'kanji': return 'j:'+it.q;
     case 'conversation': return 'c:'+it.q;
+    case 'counter': return 'ct:'+it.q;
+    case 'reading': return 'rd:'+it.q;
   }
   return null;
 }
@@ -346,6 +355,16 @@ function itemFromKey(key){
   if(p==='n'){ const n = NUMBERS.find(x=>x.kanji===v); return n ? {q:n.kanji, a:n.ro, opts:'number'} : null; }
   if(p==='j'){ const k = KANJI.find(x=>x.k===v); return k ? {q:k.k, a:k.mean, opts:'kanji'} : null; }
   if(p==='c'){ const l = CONVERSATIONS.flatMap(c=>c.lines).find(x=>x.jp===v); return l ? {q:l.jp, a:l.id, opts:'conversation'} : null; }
+  if(p==='ct'){
+    for(const c of COUNTERS){ const e = c.examples.find(x=>x[0]===v);
+      if(e) return {q:e[0], a:e[1], opts:'counter', sub:`${c.counter} — ${e[2]}`}; }
+    return null;
+  }
+  if(p==='rd'){
+    for(const r of READINGS){ const qq = r.questions.find(x=>x.q===v);
+      if(qq) return {q:qq.q, a:qq.a, opts:'reading', sub:r.text, wrong:qq.wrong}; }
+    return null;
+  }
   return null;
 }
 function srsUpdate(key, ok){
@@ -395,7 +414,7 @@ function renderSrsCard(){
   const keys = Object.keys(store).filter(k=>itemFromKey(k));
   const kanaTotal = HIRAGANA.length + HIRAGANA_DAKUTEN.length + HIRAGANA_YOON.length;
   const kataTotal = KATAKANA.length + KATAKANA_DAKUTEN.length + KATAKANA_YOON.length;
-  const total = kanaTotal + kataTotal + VOCAB.length + KANJI.length + NUMBERS.length + GRAMMAR.length + CONVERSATIONS.reduce((s,c)=>s+c.lines.length, 0);
+  const total = kanaTotal + kataTotal + VOCAB.length + KANJI.length + NUMBERS.length + GRAMMAR.length + CONVERSATIONS.reduce((s,c)=>s+c.lines.length, 0) + COUNTERS.reduce((s,c)=>s+c.examples.length, 0) + READINGS.reduce((s,r)=>s+r.questions.length, 0);
   const g = {learn:0, know:0, strong:0, master:0};
   let due = 0, next = null;
   keys.forEach(k=>{
@@ -440,7 +459,7 @@ function renderHome(){
   const totalAll = kanaTotal+kataTotal+VOCAB.length+KANJI.length+NUMBERS.length+CONVERSATIONS.length+GRAMMAR.length;
   const totalPct = Math.round(100*totalDone/totalAll);
   const lvl = levelInfo(stats.xp);
-  const weak = weakestCategory();
+  const curLesson = lessonStates().find(x=>x.state==='current') || null;
   const reviewN = reviewCount();
   const week = getWeekData();
   const maxWeek = Math.max(1, ...week.map(d=>d.xp));
@@ -476,8 +495,8 @@ function renderHome(){
       <h2>Hari ini</h2>
       <div class="rows">
         <button class="row-item" id="weak-row" type="button">
-          <span class="glyph">${CAT_GLYPH[weak.label]||''}</span>
-          <span class="row-main"><span class="row-title">Lanjutkan ${weak.label}</span><span class="row-sub">${weak.done} dari ${weak.total} selesai</span></span>${ICON.chev}
+          <span class="glyph">${curLesson ? curLesson.lesson.glyph : '済'}</span>
+          <span class="row-main"><span class="row-title">${curLesson ? 'Lanjutkan: '+esc(curLesson.lesson.title) : 'Semua bab selesai'}</span><span class="row-sub">${curLesson ? 'Bab '+(curLesson.chapterIndex+1)+' · '+esc(curLesson.chapter.title) : 'Uji semuanya di latihan campuran'}</span></span>${ICON.chev}
         </button>
         <button class="row-item" id="review-row" type="button" ${reviewN ? '' : 'disabled'}>
           <span class="glyph">復</span>
@@ -516,10 +535,7 @@ function renderHome(){
   `;
   $('#greet').onclick = ()=> speak(g.jp);
   $('#kotd').onclick = ()=> speak(kd.k);
-  $('#weak-row').onclick = ()=>{
-    if(weak.mode){ kanaMode = weak.mode; kanaSection = 'basic'; }
-    goto(weak.tab);
-  };
+  $('#weak-row').onclick = ()=> curLesson ? openLesson(curLesson.lesson.id) : startMixedQuiz();
   if(reviewN) $('#review-row').onclick = startReviewQuiz;
 }
 
@@ -529,18 +545,19 @@ function renderBelajar(){
   const items = [
     {glyph:'あ', title:'Hiragana', sub:'ひらがな', total:kanaTotal, done:Object.keys(stats.kanaKnown).length, tab:'kana', mode:'hiragana'},
     {glyph:'ア', title:'Katakana', sub:'カタカナ', total:kataTotal, done:Object.keys(stats.katakanaKnown).length, tab:'kana', mode:'katakana'},
-    {glyph:'語', title:'Kosakata', sub:'N5 dan N4', total:VOCAB.length, done:Object.keys(stats.vocabMastered).length, tab:'vocab'},
-    {glyph:'漢', title:'Kanji', sub:'漢字', total:KANJI.length, done:Object.keys(stats.kanjiKnown).length, tab:'kanji'},
-    {glyph:'数', title:'Angka', sub:'1 sampai 100', total:NUMBERS.length, done:Object.keys(stats.numberKnown).length, tab:'numbers'},
+    {glyph:'文', title:'Tata Bahasa', sub:'Pola kalimat N5', total:GRAMMAR.length, done:Object.keys(stats.grammarMastered).length, tab:'grammar'},
+    {glyph:'語', title:'Kosakata', sub:'Kata sehari-hari N5', total:VOCAB.length, done:Object.keys(stats.vocabMastered).length, tab:'vocab'},
+    {glyph:'数', title:'Angka & Kata Bilangan', sub:'1 sampai 100 dan counters', total:NUMBERS.length, done:Object.keys(stats.numberKnown).length, tab:'numbers'},
     {glyph:'会', title:'Percakapan', sub:CONVERSATIONS.length+' situasi', total:CONVERSATIONS.length, done:Object.keys(stats.conversationKnown).length, tab:'conversations'},
-    {glyph:'文', title:'Tata Bahasa', sub:'Pola N5 dan N4', total:GRAMMAR.length, done:Object.keys(stats.grammarMastered).length, tab:'grammar'},
+    {glyph:'読', title:'Membaca', sub:'Bacaan pendek N5', total:READINGS.length, done:READINGS.filter((r,i)=>stats.lessonsDone && stats.lessonsDone['bacaan-'+i]).length, tab:'reading'},
+    {glyph:'漢', title:'Kanji', sub:'Kanji dasar N5', total:KANJI.length, done:Object.keys(stats.kanjiKnown).length, tab:'kanji'},
   ];
   const rec = weakestCategory();
   const recIdx = items.findIndex(it => it.tab === rec.tab && it.mode === rec.mode);
   app.innerHTML = `
     <section class="page-head">
       <h1>Belajar</h1>
-      <p class="lead">Mulai dari mana saja. Urutan di bawah hanya saran, dan yang paling perlu perhatian ditandai.</p>
+      <p class="lead">Pustaka materi untuk dibaca kapan saja. Jalur belajar utamanya ada di menu Latihan, tersusun per bab.</p>
     </section>
     <div class="path">
       ${items.map((it,i)=>{
@@ -555,6 +572,7 @@ function renderBelajar(){
     b.onclick = ()=>{
       const it = items[Number(b.dataset.i)];
       if(it.mode){ kanaMode = it.mode; kanaSection = 'basic'; }
+      materialReturn = 'belajar';
       goto(it.tab);
     };
   });
@@ -564,7 +582,7 @@ function renderNumbers(){
   const [lo,hi] = NUMBER_GROUPS[numberSection];
   const set = NUMBERS.filter(n=>n.num>=lo && n.num<=hi);
   app.innerHTML = `
-    ${backButton('Belajar')}
+    ${backButton(materialReturn==='lesson' ? 'Pelajaran' : 'Belajar')}
     <section class="page-head">
       <h1>Angka 1-100</h1>
       <p class="lead">Angka 1-10 punya kata sendiri. 11-19 dibentuk dari 十 (juu) ditambah satuan. Puluhan adalah angka ditambah 十, dan 21-99 adalah puluhan ditambah satuan. Contoh: 二十三 (nijuusan) berarti 20 + 3.</p>
@@ -573,9 +591,10 @@ function renderNumbers(){
     <div class="glyph-grid cols-3" id="number-grid" style="margin-top:16px">
       ${set.map(n=>`<button class="cell ${stats.numberKnown[n.num]?'known':''}" type="button" data-num="${n.num}"><span class="g">${n.kanji}</span><span class="r">${n.num}, ${n.ro}</span></button>`).join('')}
     </div>
-    <div class="actions"><button class="btn" id="quiz-btn" type="button">Latihan angka</button></div>`;
-  $('#back-btn').onclick = ()=> goto('belajar');
+    <div class="actions"><button class="btn" id="quiz-btn" type="button">Latihan angka</button><button class="btn quiet" id="counters-btn" type="button">Kata bilangan (counters)</button></div>`;
+  $('#back-btn').onclick = ()=> goto(materialReturn);
   $('#quiz-btn').onclick = startNumberQuiz;
+  $('#counters-btn').onclick = ()=> goto('counters');
   app.querySelectorAll('[data-sec]').forEach(b=>{
     b.onclick = ()=>{ numberSection = Number(b.dataset.sec); renderNumbers(); };
   });
@@ -594,9 +613,82 @@ function startNumberQuiz(){
   runQuiz(NUMBERS.map(n=>({q:n.kanji, a:n.ro, opts:'number'})), 'Angka');
 }
 
+function renderCounters(){
+  app.innerHTML = `
+    ${backButton(materialReturn==='lesson' ? 'Pelajaran' : 'Belajar')}
+    <section class="page-head">
+      <h1>Kata bilangan</h1>
+      <p class="lead">Di bahasa Jepang, menghitung benda memakai kata bilangan khusus sesuai jenis bendanya. Ini yang paling sering dipakai di level N5.</p>
+    </section>
+    ${COUNTERS.map(c=>`
+      <section class="section" style="margin-top:28px">
+        <h2>${esc(c.counter)} <span class="row-sub">— ${esc(c.use)}</span></h2>
+        <div class="rows" style="margin-top:12px">
+          ${c.examples.map(([jp,ro,id])=>`
+            <div class="kv"><span class="jp" style="color:var(--sumi)">${esc(jp)}</span>
+            <span style="text-align:right">${esc(ro)} <span class="muted">· ${esc(id)}</span>
+            <button class="icon-btn" type="button" data-speak="${esc(jp)}" aria-label="Dengarkan ${esc(jp)}">${ICON.speak}</button></span></div>`).join('')}
+        </div>
+      </section>`).join('')}
+    <div class="actions"><button class="btn" id="quiz-btn" type="button">Latihan kata bilangan</button></div>`;
+  $('#back-btn').onclick = ()=> goto(materialReturn);
+  $('#quiz-btn').onclick = ()=>{
+    const items = COUNTERS.flatMap(c=>c.examples.map(([jp,ro,id])=>
+      ({q:jp, a:ro, opts:'counter', sub:`${c.counter} — ${id}`})));
+    runQuiz(items, 'Kata bilangan');
+  };
+  wireSpeak();
+}
+
+function renderReading(){
+  const order = READINGS.map((r,i)=>i)
+    .sort((a,b)=> (a===readingIndex ? -1 : b===readingIndex ? 1 : a-b));
+  app.innerHTML = `
+    ${backButton(materialReturn==='lesson' ? 'Pelajaran' : 'Belajar')}
+    <section class="page-head">
+      <h1>Membaca</h1>
+      <p class="lead">Bacaan pendek level N5. Baca teks Jepangnya dulu, dengarkan suaranya, lalu kerjakan pertanyaannya.</p>
+    </section>
+    ${order.map(i=>{
+      const r = READINGS[i];
+      const done = stats.lessonsDone && stats.lessonsDone['bacaan-'+i];
+      return `
+      <article class="gram" id="reading-${i}">
+        <div class="gram-head"><span class="gram-pat">${esc(r.title)}</span>${done ? '<span class="tag on">Selesai</span>' : ''}</div>
+        <p class="reading-text jp">${esc(r.text)}</p>
+        <div class="btn-row" style="margin-top:12px">
+          <button class="btn quiet" type="button" data-speak="${esc(r.text)}">Dengarkan</button>
+          <button class="btn quiet" type="button" data-toggle="${i}">Romaji & terjemahan</button>
+        </div>
+        <div class="note hidden" id="reading-detail-${i}">
+          <span class="row-sub">${esc(r.ro)}</span>
+          <span class="row-sub">${esc(r.id)}</span>
+        </div>
+        <div class="actions" style="margin-top:14px">
+          <button class="btn" type="button" data-reading-quiz="${i}">Jawab pertanyaan</button>
+        </div>
+      </article>`;
+    }).join('')}`;
+  $('#back-btn').onclick = ()=> goto(materialReturn);
+  wireSpeak();
+  app.querySelectorAll('[data-toggle]').forEach(b=>{
+    b.onclick = ()=> $('#reading-detail-'+b.dataset.toggle).classList.toggle('hidden');
+  });
+  app.querySelectorAll('[data-reading-quiz]').forEach(b=>{
+    b.onclick = ()=>{
+      const i = Number(b.dataset.readingQuiz), r = READINGS[i];
+      const start = ()=> runQuiz(
+        r.questions.map(qq=>({q:qq.q, a:qq.a, opts:'reading', sub:r.text, wrong:qq.wrong})),
+        'Bacaan: '+r.title,
+        { lessonId:'bacaan-'+i, onRestart:start });
+      start();
+    };
+  });
+}
+
 function renderConversations(){
   app.innerHTML = `
-    ${backButton('Belajar')}
+    ${backButton(materialReturn==='lesson' ? 'Pelajaran' : 'Belajar')}
     <section class="page-head">
       <h1>Percakapan</h1>
       <p class="lead">Dialog untuk situasi sehari-hari. Dengarkan tiap kalimat, lalu tandai kalau sudah paham.</p>
@@ -608,9 +700,9 @@ function renderConversations(){
           <span class="meta">${stats.conversationKnown[i] ? 'Selesai' : ''}</span>${ICON.chev}
         </button>`).join('')}
     </div>`;
-  $('#back-btn').onclick = ()=> goto('belajar');
+  $('#back-btn').onclick = ()=> goto(materialReturn);
   app.querySelectorAll('[data-idx]').forEach(b=>{
-    b.onclick = ()=>{ conversationIndex = Number(b.dataset.idx); goto('conversation-detail'); };
+    b.onclick = ()=>{ conversationIndex = Number(b.dataset.idx); conversationReturn = 'conversations'; goto('conversation-detail'); };
   });
 }
 
@@ -618,7 +710,7 @@ function renderConversationDetail(){
   const c = CONVERSATIONS[conversationIndex];
   const done = !!stats.conversationKnown[conversationIndex];
   app.innerHTML = `
-    ${backButton('Percakapan')}
+    ${backButton(conversationReturn==='lesson' ? 'Pelajaran' : 'Percakapan')}
     <section class="page-head"><h1>${esc(c.title)}</h1></section>
     <div class="chat">
       ${c.lines.map(l=>`
@@ -629,7 +721,7 @@ function renderConversationDetail(){
         </div>`).join('')}
     </div>
     <div class="actions"><button class="btn ${done?'quiet':''}" id="conv-done" type="button">${done ? 'Sudah selesai dipelajari' : 'Tandai selesai dipelajari'}</button></div>`;
-  $('#back-btn').onclick = ()=> goto('conversations');
+  $('#back-btn').onclick = ()=> goto(conversationReturn);
   wireSpeak();
   $('#conv-done').onclick = ()=>{
     stats.conversationKnown[conversationIndex] = true;
@@ -659,7 +751,7 @@ function renderKana(){
     yoon: isHira ? 'Gabungan huruf kecil, seperti きゃ, しゅ, dan ちょ.' : 'Gabungan huruf kecil, seperti キャ, シュ, dan チョ.',
   };
   app.innerHTML = `
-    ${backButton('Belajar')}
+    ${backButton(materialReturn==='lesson' ? 'Pelajaran' : 'Belajar')}
     <section class="page-head">
       <h1>${isHira ? 'Hiragana' : 'Katakana'}</h1>
       <p class="lead">${totalCount} karakter. Ketuk untuk mendengar dan menandai sudah hafal.</p>
@@ -673,7 +765,7 @@ function renderKana(){
       ${set.map(([jp,ro])=>`<button class="cell ${known[jp]?'known':''}" type="button" data-jp="${esc(jp)}"><span class="g">${jp}</span><span class="r">${ro}</span></button>`).join('')}
     </div>
     <div class="actions"><button class="btn" id="quiz-btn" type="button">Latihan ${label}</button></div>`;
-  $('#back-btn').onclick = ()=> goto('belajar');
+  $('#back-btn').onclick = ()=> goto(materialReturn);
   $('#quiz-btn').onclick = startKanaQuiz;
   app.querySelectorAll('[data-mode]').forEach(b=>{
     b.onclick = ()=>{ kanaMode = b.dataset.mode; kanaSection = 'basic'; renderKana(); };
@@ -704,7 +796,7 @@ function startKanaQuiz(){
 
 function renderKanji(){
   app.innerHTML = `
-    ${backButton('Belajar')}
+    ${backButton(materialReturn==='lesson' ? 'Pelajaran' : 'Belajar')}
     <section class="page-head">
       <h1>Kanji</h1>
       <p class="lead">${KANJI.length} kanji dasar. Ini baru sebagian dari sekitar 100 kanji N5, dan akan terus ditambah.</p>
@@ -722,7 +814,7 @@ function renderKanji(){
         </div>`).join('')}
     </div>
     <div class="actions"><button class="btn" id="quiz-btn" type="button">Latihan kanji</button></div>`;
-  $('#back-btn').onclick = ()=> goto('belajar');
+  $('#back-btn').onclick = ()=> goto(materialReturn);
   $('#quiz-btn').onclick = startKanjiQuiz;
   wireSpeak();
   app.querySelectorAll('.check').forEach(b=>{
@@ -740,10 +832,10 @@ function startKanjiQuiz(){ runQuiz(KANJI.map(item=>({q:item.k, a:item.mean, opts
 
 function renderGrammar(){
   app.innerHTML = `
-    ${backButton('Belajar')}
+    ${backButton(materialReturn==='lesson' ? 'Pelajaran' : 'Belajar')}
     <section class="page-head">
       <h1>Tata bahasa</h1>
-      <p class="lead">${GRAMMAR.length} pola kalimat N5 dan N4, lengkap dengan kegunaan dan contoh.</p>
+      <p class="lead">${GRAMMAR.length} pola kalimat N5, lengkap dengan kegunaan dan contoh.</p>
     </section>
     <div style="border-top:1px solid var(--line);margin-top:22px">
       ${GRAMMAR.map(g=>`
@@ -759,7 +851,7 @@ function renderGrammar(){
         </article>`).join('')}
     </div>
     <div class="actions"><button class="btn" id="quiz-btn" type="button">Latihan tata bahasa</button></div>`;
-  $('#back-btn').onclick = ()=> goto('belajar');
+  $('#back-btn').onclick = ()=> goto(materialReturn);
   $('#quiz-btn').onclick = startGrammarQuiz;
   wireSpeak();
 }
@@ -769,15 +861,14 @@ function startGrammarQuiz(){
 }
 
 function renderVocab(){
-  const filtered = vocabLevel === 'all' ? VOCAB : VOCAB.filter(w=>w.lvl===vocabLevel);
+  const filtered = VOCAB;
   const store = srsStore(), now = Date.now();
   app.innerHTML = `
-    ${backButton('Belajar')}
+    ${backButton(materialReturn==='lesson' ? 'Pelajaran' : 'Belajar')}
     <section class="page-head">
       <h1>Kosakata</h1>
-      <p class="lead">${filtered.length} kata ${vocabLevel==='all' ? 'N5 dan N4' : vocabLevel}. Ketuk kata untuk melihat detail.</p>
+      <p class="lead">${filtered.length} kata N5. Ketuk kata untuk melihat detail.</p>
     </section>
-    <div style="margin-top:22px">${seg([{v:'N5',label:'N5'},{v:'N4',label:'N4'},{v:'all',label:'Semua'}], vocabLevel, 'data-lvl')}</div>
     <p class="hint">Titik di kanan menunjukkan kekuatan hafalan: kosong berarti belum dicoba, garis berarti sedang dipelajari, penuh berarti sudah kuat.</p>
     <div class="rows" id="vocab-list">
       ${filtered.map(w=>{
@@ -795,12 +886,9 @@ function renderVocab(){
         </div>`;
       }).join('')}
     </div>
-    <div class="actions"><button class="btn" id="quiz-btn" type="button">Latihan kosakata ${vocabLevel==='all' ? '' : vocabLevel}</button></div>`;
-  $('#back-btn').onclick = ()=> goto('belajar');
-  $('#quiz-btn').onclick = ()=> startVocabQuiz(vocabLevel);
-  app.querySelectorAll('[data-lvl]').forEach(b=>{
-    b.onclick = ()=>{ vocabLevel = b.dataset.lvl; renderVocab(); };
-  });
+    <div class="actions"><button class="btn" id="quiz-btn" type="button">Latihan kosakata N5</button></div>`;
+  $('#back-btn').onclick = ()=> goto(materialReturn);
+  $('#quiz-btn').onclick = ()=> startVocabQuiz();
   wireSpeak();
   app.querySelectorAll('.vmain').forEach(b=>{
     b.onclick = ()=>{
@@ -813,63 +901,226 @@ function renderVocab(){
 
 function shuffleArr(a){ return a.slice().sort(()=>Math.random()-0.5); }
 
-function startVocabQuiz(level){
-  level = level || 'all';
-  const set = level === 'all' ? VOCAB : VOCAB.filter(w=>w.lvl===level);
-  runQuiz(set.map(w=>({q:w.jp, a:w.id, opts:'vocab'})), 'Kosakata ' + (level==='all'?'Semua':level));
+function startVocabQuiz(){
+  runQuiz(VOCAB.map(w=>({q:w.jp, a:w.id, opts:'vocab'})), 'Kosakata N5');
+}
+
+// ---------- jalur belajar per bab (menu utama) ----------
+function lessonMastered(lesson){
+  const store = stats[lesson.mastery.store] || {};
+  return lesson.mastery.keys.filter(k=>store[k]).length;
+}
+function lessonDone(lesson){
+  if(stats.lessonsDone && stats.lessonsDone[lesson.id]) return true;
+  // Progres lama tetap dihitung: materi yang sudah >=80% dikuasai = selesai.
+  return lesson.mastery.keys.length > 0
+    && lessonMastered(lesson) / lesson.mastery.keys.length >= 0.8;
+}
+function lessonStates(){
+  let prevDone = true;
+  return ALL_LESSONS.map(entry=>{
+    const done = lessonDone(entry.lesson);
+    const unlocked = prevDone || done;
+    const state = done ? 'done' : (unlocked ? 'current' : 'locked');
+    prevDone = done;
+    return {...entry, done, unlocked, state};
+  });
+}
+function openLesson(id){
+  currentLessonId = id;
+  goto('lesson');
+}
+function openMaterial(lesson){
+  const m = lesson.material;
+  if(m.kanaMode){ kanaMode = m.kanaMode; kanaSection = m.kanaSection || 'basic'; }
+  if(m.vocabLevel) vocabLevel = m.vocabLevel;
+  if(m.numberSection !== undefined) numberSection = m.numberSection;
+  if(m.readingIndex !== undefined) readingIndex = m.readingIndex;
+  if(m.conversationIndex !== undefined){
+    conversationIndex = m.conversationIndex;
+    conversationReturn = 'lesson';
+  }
+  materialReturn = 'lesson';
+  goto(m.tab);
+}
+function startLessonQuiz(entry){
+  const title = `Bab ${entry.chapterIndex+1} · ${entry.lesson.title}`;
+  runQuiz(entry.lesson.items.map(it=>({...it})), title, {
+    lessonId: entry.lesson.id,
+    onRestart: ()=> startLessonQuiz(entry),
+  });
 }
 
 function renderQuizHub(){
+  const states = lessonStates();
+  const doneCount = states.filter(s=>s.done).length;
+  const pct = Math.round(100*doneCount/states.length);
+  const current = states.find(s=>s.state==='current') || null;
   const reviewN = reviewCount();
-  const n5Count = VOCAB.filter(w=>w.lvl==='N5').length;
-  const n4Count = VOCAB.filter(w=>w.lvl==='N4').length;
-  const kanaTotal = HIRAGANA.length + HIRAGANA_DAKUTEN.length + HIRAGANA_YOON.length;
-  const kataTotal = KATAKANA.length + KATAKANA_DAKUTEN.length + KATAKANA_YOON.length;
-  const vN5 = Object.keys(stats.vocabMastered).filter(jp=>VOCAB.find(w=>w.jp===jp&&w.lvl==='N5')).length;
-  const vN4 = Object.keys(stats.vocabMastered).filter(jp=>VOCAB.find(w=>w.jp===jp&&w.lvl==='N4')).length;
+  const lvl = levelInfo(stats.xp);
+  const offsets = [0, 64, 96, 64, 0, -64, -96, -64];
+  const lockSvg = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  const checkSvg = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 
-  const cards = [
-    {id:'ulasan', glyph:'復', title:'Ulasan', desc: reviewN ? 'Materi yang sudah waktunya diulang' : 'Belum ada yang jatuh tempo', meta: reviewN ? reviewN+' jatuh tempo' : '', disabled: reviewN===0, action:()=>startReviewQuiz()},
-    {id:'hiragana', glyph:'あ', title:'Hiragana', desc:'Cara baca huruf hiragana', meta:Object.keys(stats.kanaKnown).length+'/'+kanaTotal, done:Object.keys(stats.kanaKnown).length, total:kanaTotal, action:()=>{ kanaMode='hiragana'; kanaSection='basic'; startKanaQuiz(); }},
-    {id:'katakana', glyph:'ア', title:'Katakana', desc:'Cara baca huruf katakana', meta:Object.keys(stats.katakanaKnown).length+'/'+kataTotal, done:Object.keys(stats.katakanaKnown).length, total:kataTotal, action:()=>{ kanaMode='katakana'; kanaSection='basic'; startKanaQuiz(); }},
-    {id:'angka', glyph:'数', title:'Angka', desc:'Cara baca angka 1 sampai 100', meta:Object.keys(stats.numberKnown).length+'/'+NUMBERS.length, done:Object.keys(stats.numberKnown).length, total:NUMBERS.length, action:()=>startNumberQuiz()},
-    {id:'percakapan', glyph:'会', title:'Percakapan', desc:'Arti kalimat dari dialog', meta:Object.keys(stats.conversationKnown).length+'/'+CONVERSATIONS.length, done:Object.keys(stats.conversationKnown).length, total:CONVERSATIONS.length, action:()=>startConversationQuiz()},
-    {id:'vocab-n5', glyph:'語', title:'Kosakata N5', desc:'Kosakata dasar level N5', meta:vN5+'/'+n5Count, done:vN5, total:n5Count, action:()=>startVocabQuiz('N5')},
-    {id:'vocab-n4', glyph:'語', title:'Kosakata N4', desc:'Kosakata lanjutan level N4', meta:vN4+'/'+n4Count, done:vN4, total:n4Count, action:()=>startVocabQuiz('N4')},
-    {id:'vocab-all', glyph:'語', title:'Kosakata semua', desc:'Gabungan N5 dan N4', meta:Object.keys(stats.vocabMastered).length+'/'+VOCAB.length, action:()=>startVocabQuiz('all')},
-    {id:'kanji', glyph:'漢', title:'Kanji', desc:'Arti kanji dasar', meta:Object.keys(stats.kanjiKnown).length+'/'+KANJI.length, done:Object.keys(stats.kanjiKnown).length, total:KANJI.length, action:()=>startKanjiQuiz()},
-    {id:'grammar', glyph:'文', title:'Tata bahasa', desc:'Kegunaan pola kalimat', meta:Object.keys(stats.grammarMastered).length+'/'+GRAMMAR.length, done:Object.keys(stats.grammarMastered).length, total:GRAMMAR.length, action:()=>startGrammarQuiz()},
-    {id:'campuran', glyph:'混', title:'Campuran', desc:'Semua materi sekaligus', meta:'', action:()=>startMixedQuiz()},
-  ];
-  const trackable = cards.filter(c=>c.total);
-  const doneCount = trackable.filter(c=>c.done >= c.total).length;
-  const pct = Math.round(100*doneCount/trackable.length);
+  const hero = current ? `
+    <section class="continue-card" style="--ch:${current.chapter.color}">
+      <span class="continue-kicker">Lanjutkan belajar</span>
+      <h2>Bab ${current.chapterIndex+1} · ${esc(current.lesson.title)}</h2>
+      <p>${esc(current.lesson.sub)}</p>
+      <button class="btn continue-btn" id="continue-btn" type="button">Mulai pelajaran</button>
+    </section>` : `
+    <section class="continue-card" style="--ch:var(--ai)">
+      <span class="continue-kicker">Semua bab selesai</span>
+      <h2>Hebat, jalur belajar tuntas</h2>
+      <p>Ulangi pelajaran mana pun, atau uji semuanya di latihan campuran.</p>
+      <button class="btn continue-btn" id="continue-btn" type="button">Latihan campuran</button>
+    </section>`;
+
+  const chaptersHtml = CHAPTERS.map((chapter, ci)=>{
+    const mine = states.filter(s=>s.chapterIndex===ci);
+    const chDone = mine.filter(s=>s.done).length;
+    const chPct = Math.round(100*chDone/mine.length);
+    return `
+    <section class="chapter" style="--ch:${chapter.color}">
+      <div class="chapter-head">
+        <div class="chapter-head-main">
+          <span class="chapter-kicker">Bab ${ci+1}</span>
+          <h2>${esc(chapter.title)}</h2>
+          <p>${esc(chapter.sub)}</p>
+        </div>
+        <span class="chapter-glyph" aria-hidden="true">${chapter.glyph}</span>
+        <div class="chapter-progress">
+          <span>${chDone} dari ${mine.length} pelajaran</span>
+          <div class="chapter-bar"><i style="width:${chPct}%"></i></div>
+        </div>
+      </div>
+      <div class="lesson-path">
+        ${mine.map((s, li)=>{
+          const mastered = lessonMastered(s.lesson);
+          const total = s.lesson.mastery.keys.length;
+          const nodeInner = s.state==='done' ? checkSvg : (s.state==='locked' ? lockSvg : `<span class="lesson-glyph">${s.lesson.glyph}</span>`);
+          const labelSub = s.state==='locked' ? 'Terkunci'
+            : s.state==='done' ? 'Selesai'
+            : `${mastered} dari ${total} materi dikuasai`;
+          return `
+          <div class="lesson-row">
+            <div class="lesson-node-wrap" style="--off:${offsets[li % offsets.length]}px">
+              ${s.state==='current' ? '<span class="start-bubble">Mulai</span>' : ''}
+              <button class="lesson-node ${s.state}" type="button" data-lesson="${s.lesson.id}"
+                aria-label="${esc(s.lesson.title)}${s.state==='locked' ? ' (terkunci)' : ''}">
+                ${nodeInner}
+              </button>
+              <span class="lesson-label">${esc(s.lesson.title)}</span>
+              <span class="lesson-label-sub">${labelSub}</span>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </section>`;
+  }).join('');
 
   app.innerHTML = `
     <section class="page-head">
       <h1>Latihan</h1>
-      <p class="lead">Soal diacak, sebagian pilihan ganda dan sebagian ketik jawaban. Materi yang sudah jatuh tempo muncul lebih dulu.</p>
+      <p class="lead">Jalur belajarmu per bab, dari hiragana sampai kanji. Selesaikan satu pelajaran untuk membuka berikutnya.</p>
+      <div class="stat-chips">
+        <span class="stat-chip"><b>${stats.streak}</b> hari beruntun</span>
+        <span class="stat-chip"><b>${stats.xp}</b> XP · level ${lvl.level}</span>
+        <span class="stat-chip"><b>${doneCount}/${states.length}</b> pelajaran</span>
+      </div>
+      <div style="margin-top:14px">${barHtml(pct)}</div>
     </section>
-    <section class="section" style="margin-top:24px">
-      <span class="row-sub" style="margin-bottom:10px">${doneCount} dari ${trackable.length} kategori sudah selesai</span>
-      ${barHtml(pct)}
-    </section>
-    <div class="rows" style="margin-top:24px">
-      ${cards.map((c,i)=>`
-        <button class="row-item" type="button" data-idx="${i}" ${c.disabled?'disabled':''}>
-          <span class="glyph">${c.glyph}</span>
-          <span class="row-main"><span class="row-title">${c.title}</span><span class="row-sub">${c.desc}</span></span>
-          <span class="meta">${c.meta}</span>${c.disabled ? '' : ICON.chev}
-        </button>`).join('')}
-    </div>`;
-  app.querySelectorAll('[data-idx]').forEach(b=>{
-    if(b.disabled) return;
-    b.onclick = ()=> cards[Number(b.dataset.idx)].action();
+    ${hero}
+    ${reviewN ? `
+    <div class="rows" style="margin-top:18px">
+      <button class="row-item" id="hub-review" type="button">
+        <span class="glyph">復</span>
+        <span class="row-main"><span class="row-title">Ulasan jatuh tempo</span><span class="row-sub">${reviewN} materi siap diulang sebelum kamu lupa</span></span>${ICON.chev}
+      </button>
+    </div>` : ''}
+    ${chaptersHtml}
+    <section class="section">
+      <h2>Latihan bebas</h2>
+      <div class="rows">
+        <button class="row-item" id="hub-review2" type="button" ${reviewN ? '' : 'disabled'}>
+          <span class="glyph">復</span>
+          <span class="row-main"><span class="row-title">Ulasan</span><span class="row-sub">${reviewN ? reviewN+' item jatuh tempo' : 'Belum ada yang jatuh tempo'}</span></span>${reviewN ? ICON.chev : ''}
+        </button>
+        <button class="row-item" id="hub-mixed" type="button">
+          <span class="glyph">混</span>
+          <span class="row-main"><span class="row-title">Campuran</span><span class="row-sub">Semua materi sekaligus, tanpa urutan bab</span></span>${ICON.chev}
+        </button>
+        <button class="row-item" id="hub-listening" type="button">
+          <span class="glyph">聞</span>
+          <span class="row-main"><span class="row-title">Mendengarkan</span><span class="row-sub">Dengarkan kata dan kalimat, pilih artinya</span></span>${ICON.chev}
+        </button>
+        <button class="row-item" id="hub-minitest" type="button">
+          <span class="glyph">試</span>
+          <span class="row-main"><span class="row-title">Mini test N5</span><span class="row-sub">30 soal campuran seperti ujian: kata, grammar, kanji, angka</span></span>${ICON.chev}
+        </button>
+      </div>
+    </section>`;
+
+  $('#continue-btn').onclick = ()=> current ? openLesson(current.lesson.id) : startMixedQuiz();
+  if(reviewN) $('#hub-review').onclick = startReviewQuiz;
+  if(reviewN) $('#hub-review2').onclick = startReviewQuiz;
+  $('#hub-mixed').onclick = startMixedQuiz;
+  $('#hub-listening').onclick = startListeningQuiz;
+  $('#hub-minitest').onclick = startMiniTest;
+  app.querySelectorAll('[data-lesson]').forEach(b=>{
+    b.onclick = ()=> openLesson(b.dataset.lesson);
   });
 }
 
-function startMixedQuiz(){
-  const pool = [
+function renderLesson(){
+  const states = lessonStates();
+  const entry = states.find(s=>s.lesson.id===currentLessonId)
+    || states.find(s=>s.state==='current') || states[0];
+  const { chapter, lesson } = entry;
+  const idx = states.indexOf(entry);
+  const prev = idx > 0 ? states[idx-1] : null;
+  const mastered = lessonMastered(lesson);
+  const total = lesson.mastery.keys.length;
+  const status = entry.state==='done' ? 'Selesai'
+    : entry.state==='locked' ? 'Terkunci' : 'Sedang dipelajari';
+  const preview = lesson.items.slice(0, 14);
+  const rest = lesson.items.length - preview.length;
+
+  app.innerHTML = `
+    ${backButton('Latihan')}
+    <section class="chapter-head lesson-banner" style="--ch:${chapter.color}">
+      <div class="chapter-head-main">
+        <span class="chapter-kicker">Bab ${entry.chapterIndex+1} · ${esc(chapter.title)}</span>
+        <h2>${esc(lesson.title)}</h2>
+        <p>${esc(lesson.sub)}</p>
+      </div>
+      <span class="chapter-glyph" aria-hidden="true">${lesson.glyph}</span>
+    </section>
+    <div class="stat-chips" style="margin-top:18px">
+      <span class="stat-chip">${status}</span>
+      <span class="stat-chip"><b>${Math.min(20, lesson.items.length)}</b> soal kuis</span>
+      <span class="stat-chip"><b>${mastered}/${total}</b> materi dikuasai</span>
+    </div>
+    <section class="section" style="margin-top:28px">
+      <h2>Materi pelajaran ini</h2>
+      <div class="preview-chips">
+        ${preview.map(it=>`<span class="preview-chip jp">${esc(it.q)}</span>`).join('')}
+        ${rest > 0 ? `<span class="preview-chip muted">+${rest} lagi</span>` : ''}
+      </div>
+      <p class="hint">Kuis berisi pilihan ganda dan ketik jawaban. Skor minimal 60% untuk menyelesaikan pelajaran dan membuka pelajaran berikutnya.</p>
+    </section>
+    ${entry.state==='locked' && prev ? `<p class="lead">Pelajaran ini terbuka setelah kamu menyelesaikan <b>${esc(prev.lesson.title)}</b>. Materinya tetap bisa kamu intip lewat tombol di bawah.</p>` : ''}
+    <div class="actions">
+      <button class="btn" id="lesson-quiz" type="button" ${entry.state==='locked' ? 'disabled' : ''}>${entry.state==='done' ? 'Ulangi kuis' : 'Mulai kuis'}</button>
+      <button class="btn quiet" id="lesson-material" type="button">Pelajari materi dulu</button>
+    </div>`;
+  $('#back-btn').onclick = ()=> goto('quiz');
+  if(entry.state !== 'locked') $('#lesson-quiz').onclick = ()=> startLessonQuiz(entry);
+  $('#lesson-material').onclick = ()=> openMaterial(lesson);
+}
+
+function mixedPool(){
+  return [
     ...HIRAGANA.map(([jp,ro])=>({q:jp,a:ro,opts:'kana'})),
     ...KATAKANA.map(([jp,ro])=>({q:jp,a:ro,opts:'katakana'})),
     ...HIRAGANA_DAKUTEN.map(([jp,ro])=>({q:jp,a:ro,opts:'kana-ext'})),
@@ -881,13 +1132,35 @@ function startMixedQuiz(){
     ...NUMBERS.map(n=>({q:n.kanji,a:n.ro,opts:'number'})),
     ...CONVERSATIONS.flatMap(c=>c.lines.map(l=>({q:l.jp,a:l.id,opts:'conversation'}))),
     ...GRAMMAR.map(g=>({q:g.pattern,a:g.meaning,opts:'grammar',key:g.pattern,track:'grammar'})),
+    ...COUNTERS.flatMap(c=>c.examples.map(([jp,ro,id])=>({q:jp,a:ro,opts:'counter',sub:`${c.counter} — ${id}`}))),
+    ...READINGS.flatMap(r=>r.questions.map(qq=>({q:qq.q,a:qq.a,opts:'reading',sub:r.text,wrong:qq.wrong}))),
   ];
-  runQuiz(pool, 'Campuran');
+}
+function startMixedQuiz(){
+  runQuiz(mixedPool(), 'Campuran');
+}
+function startListeningQuiz(){
+  const items = [
+    ...VOCAB.map(w=>({q:w.jp,a:w.id,opts:'vocab',listen:true})),
+    ...CONVERSATIONS.flatMap(c=>c.lines.map(l=>({q:l.jp,a:l.id,opts:'conversation',listen:true}))),
+  ];
+  runQuiz(items, 'Mendengarkan');
+}
+function startMiniTest(){
+  const byKind = {};
+  mixedPool().forEach(it=>{ (byKind[it.opts] = byKind[it.opts] || []).push(it); });
+  const take = (kind,n)=> shuffleArr(byKind[kind]||[]).slice(0,n);
+  const items = shuffleArr([
+    ...take('vocab',8), ...take('grammar',5), ...take('kanji',5),
+    ...take('kana',2), ...take('katakana',2), ...take('number',3),
+    ...take('counter',3), ...take('conversation',2),
+  ]);
+  runQuiz(items, 'Mini test N5', { max:30 });
 }
 
 
 // ---------- mode jawaban: pilihan ganda / ketik ----------
-const TYPEABLE = ['kana','kana-ext','katakana','katakana-ext','number','vocab'];
+const TYPEABLE = ['kana','kana-ext','katakana','katakana-ext','number','vocab','counter'];
 
 function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function shuffleCopy(a){ return a.slice().sort(()=>Math.random()-0.5); }
@@ -947,6 +1220,14 @@ function explainFor(it){
       return `<b>${esc(n.kanji)}</b> = ${n.num}, dibaca <b>${esc(n.ro)}</b>.${note?`<br><span class="muted">Pola: ${note}</span>`:''}`;
     }
   }
+  if(o==='counter'){
+    for(const c of COUNTERS){ const e = c.examples.find(x=>x[0]===it.q);
+      if(e) return `<b>${esc(e[0])}</b> dibaca <b>${esc(e[1])}</b>, artinya ${esc(e[2])}.<br><span class="muted">Kata bilangan ${esc(c.counter)} untuk ${esc(c.use)}.</span>`; }
+  }
+  if(o==='reading'){
+    const r = READINGS.find(x=>x.questions.some(qq=>qq.q===it.q));
+    if(r) return `<span class="muted">${esc(r.ro)}</span><br>${esc(r.id)}`;
+  }
   if(o==='conversation'){
     const line = CONVERSATIONS.flatMap(c=>c.lines).find(l=>l.jp===it.q);
     if(line) return `${esc(line.jp)}<br><span class="muted">${esc(line.ro)}</span><br>Artinya: <b>${esc(line.id)}</b>`;
@@ -954,9 +1235,9 @@ function explainFor(it){
   return '';
 }
 
-function runQuiz(items, title){
-  items = pickSRS(items, 20);
-  items.forEach(it=>{ it._type = TYPEABLE.includes(it.opts) && Math.random() < 0.5; });  // ketik/pilihan acak per soal
+function runQuiz(items, title, opts = {}){
+  items = pickSRS(items, opts.max || 20);
+  items.forEach(it=>{ it._type = !it.listen && TYPEABLE.includes(it.opts) && Math.random() < 0.5; });  // ketik/pilihan acak per soal
   let idx=0, correct=0, xpTotal=0;
   const missed = [];
   function pool(kind){
@@ -968,12 +1249,27 @@ function runQuiz(items, title){
     if(kind==='grammar') return GRAMMAR.map(g=>g.meaning);
     if(kind==='number') return NUMBERS.map(n=>n.ro);
     if(kind==='conversation') return CONVERSATIONS.flatMap(c=>c.lines.map(l=>l.id));
+    if(kind==='counter') return COUNTERS.flatMap(c=>c.examples.map(e=>e[1]));
+    if(kind==='reading') return READINGS.flatMap(r=>r.questions.map(qq=>qq.a));
     return VOCAB.map(v=>v.id);
   }
 
   function finish(){
-    addXp(xpTotal); checkStreak(); recordActivity(xpTotal);
     const ratio = correct/items.length;
+    let lessonNote = '';
+    if(opts.lessonId){
+      if(ratio >= 0.6){
+        if(!stats.lessonsDone) stats.lessonsDone = {};
+        const firstTime = !stats.lessonsDone[opts.lessonId];
+        stats.lessonsDone[opts.lessonId] = Date.now();
+        lessonNote = firstTime
+          ? 'Pelajaran selesai. Pelajaran berikutnya sudah terbuka di jalur belajar.'
+          : 'Pelajaran ini sudah pernah kamu selesaikan. Kerja bagus mengulanginya.';
+      } else {
+        lessonNote = 'Skor minimal 60% untuk menyelesaikan pelajaran ini. Coba lagi, kamu pasti bisa.';
+      }
+    }
+    addXp(xpTotal); checkStreak(); recordActivity(xpTotal);
     const missedHtml = missed.length ? `
       <section class="section">
         <h2>Perlu diulang</h2>
@@ -986,11 +1282,12 @@ function runQuiz(items, title){
         <div class="seal stamp" aria-hidden="true">済</div>
         <h1>${ratio>=0.8 ? 'Bagus sekali' : ratio>=0.5 ? 'Selesai' : 'Selesai, terus berlatih'}</h1>
         <p class="lead">${correct} dari ${items.length} benar. Kamu mendapat ${xpTotal} XP.</p>
+        ${lessonNote ? `<p class="lead">${lessonNote}</p>` : ''}
       </section>
       ${missedHtml}
-      <div class="actions"><button class="btn" id="again-btn" type="button">Latihan lagi</button><button class="btn quiet" id="home-btn" type="button">Kembali ke beranda</button></div>`;
-    $('#again-btn').onclick = ()=> goto('quiz');
-    $('#home-btn').onclick = ()=> goto('home');
+      <div class="actions"><button class="btn" id="again-btn" type="button">${opts.lessonId ? 'Ulangi pelajaran' : 'Latihan lagi'}</button><button class="btn quiet" id="home-btn" type="button">${opts.lessonId ? 'Kembali ke jalur belajar' : 'Kembali ke beranda'}</button></div>`;
+    $('#again-btn').onclick = ()=> opts.onRestart ? opts.onRestart() : goto('quiz');
+    $('#home-btn').onclick = ()=> goto(opts.lessonId ? 'quiz' : 'home');
   }
 
   function draw(){
@@ -1014,12 +1311,21 @@ function runQuiz(items, title){
     }
     const idPrompt = typed && it.opts==='vocab';
     const fs = promptText.length>12 ? '1.15' : promptText.length>6 ? '1.7' : '3.4';
+    const promptHtml = it.listen
+      ? `<div class="prompt"><button class="listen-btn" id="listen-btn" type="button" aria-label="Putar suara">${ICON.speak}</button><p class="row-sub">Dengarkan, lalu pilih artinya. Ketuk untuk memutar lagi.</p></div>`
+      : `${it.opts==='reading' && it.sub ? `<div class="reading-box jp">${esc(it.sub)}</div>` : ''}
+      <div class="prompt"><div class="${idPrompt?'prompt-id':'jp'}" style="font-size:${fs}rem">${esc(promptText)}</div>${hint?`<p class="row-sub">${hint}</p>`:''}${it.opts==='counter' && it.sub ? `<p class="row-sub">${esc(it.sub)}</p>`:''}</div>`;
     app.innerHTML = `
       <div class="quiz-head"><span class="row-sub">${esc(title)}</span><span class="row-sub">${idx+1} dari ${items.length}</span></div>
       ${barHtml(100*idx/items.length)}
-      <div class="prompt"><div class="${idPrompt?'prompt-id':'jp'}" style="font-size:${fs}rem">${esc(promptText)}</div>${hint?`<p class="row-sub">${hint}</p>`:''}</div>
+      ${promptHtml}
       <div id="answer-area"></div>
       <div id="fb-area"></div>`;
+    if(it.listen){
+      const lb = $('#listen-btn');
+      if(lb) lb.onclick = ()=> speak(it.q);
+      speak(it.q);
+    }
     let locked = false;
 
     function afterAnswer(ok, note){
@@ -1030,6 +1336,7 @@ function runQuiz(items, title){
       srsUpdate(sk, ok);
       if(it.opts==='vocab'){ stats.vocabSeen[it.q] = true; if(ok) stats.vocabMastered[it.q] = true; }
       else if(it.opts==='grammar'){ stats.grammarSeen[it.q] = true; if(ok) stats.grammarMastered[it.q] = true; }
+      else if(it.opts==='counter' && ok){ if(!stats.counterKnown) stats.counterKnown = {}; stats.counterKnown[it.q] = true; }
       save('nihongo_stats', stats);
       const ent = sk ? srsStore()[sk] : null;
       const sched = ent ? `Ulang berikutnya: ${fmtIn(ent.d - Date.now())}` : '';
@@ -1073,7 +1380,8 @@ function runQuiz(items, title){
       inp.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); submit(false); } });
       inp.focus();
     } else {
-      const wrongPool = [...new Set(pool(it.opts).filter(x=>x!==it.a))];
+      const wrongPool = it.wrong ? it.wrong.slice()
+        : [...new Set(pool(it.opts).filter(x=>x!==it.a))];
       const opts = shuffleCopy([it.a, ...shuffleCopy(wrongPool).slice(0,3)]);
       const area = $('#answer-area');
       area.innerHTML = opts.map((o,i)=>`<button class="opt" type="button" data-i="${i}">${esc(o)}</button>`).join('');
@@ -1155,7 +1463,7 @@ function renderProfile(){
     if(confirm('Hapus semua progres di browser ini?')){
       localStorage.removeItem('nihongo_stats');
       localStorage.removeItem('nihongo_profile');
-      profile=null; stats={xp:0,streak:0,lastDate:null,kanaKnown:{},katakanaKnown:{},vocabKnown:{},kanjiKnown:{},vocabMastered:{},vocabSeen:{},grammarMastered:{},grammarSeen:{},todayCount:0,todayDate:null,dailyXp:{},bestStreak:0,numberKnown:{},conversationKnown:{},srs:{}};
+      profile=null; stats={xp:0,streak:0,lastDate:null,kanaKnown:{},katakanaKnown:{},vocabKnown:{},kanjiKnown:{},vocabMastered:{},vocabSeen:{},grammarMastered:{},grammarSeen:{},todayCount:0,todayDate:null,dailyXp:{},bestStreak:0,numberKnown:{},conversationKnown:{},srs:{},lessonsDone:{},counterKnown:{}};
       render();
     }
   };
@@ -1175,8 +1483,11 @@ window.startReviewQuiz = startReviewQuiz;
 function render(){
   if(!profile){ renderOnboarding(); return; }
   nav.classList.remove('hidden');
-  const belajarGroup = ['kana','vocab','kanji','grammar','numbers','conversations','conversation-detail','belajar'];
-  const activeTab = belajarGroup.includes(tab) ? 'belajar' : tab;
+  const belajarGroup = ['kana','vocab','kanji','grammar','numbers','counters','reading','conversations','belajar'];
+  let activeTab = tab;
+  if(tab === 'lesson') activeTab = 'quiz';
+  else if(tab === 'conversation-detail') activeTab = conversationReturn === 'lesson' ? 'quiz' : 'belajar';
+  else if(belajarGroup.includes(tab)) activeTab = materialReturn === 'lesson' ? 'quiz' : 'belajar';
   nav.querySelectorAll('button').forEach(b=> b.classList.toggle('active', b.dataset.tab===activeTab));
   if(tab==='home') renderHome();
   else if(tab==='belajar') renderBelajar();
@@ -1185,9 +1496,12 @@ function render(){
   else if(tab==='kanji') renderKanji();
   else if(tab==='grammar') renderGrammar();
   else if(tab==='numbers') renderNumbers();
+  else if(tab==='counters') renderCounters();
+  else if(tab==='reading') renderReading();
   else if(tab==='conversations') renderConversations();
   else if(tab==='conversation-detail') renderConversationDetail();
   else if(tab==='quiz') renderQuizHub();
+  else if(tab==='lesson') renderLesson();
   else if(tab==='profile') renderProfile();
 }
 

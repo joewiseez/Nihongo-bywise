@@ -12,7 +12,8 @@ nihongo-bywise/
 │   └── style.css           <- semua styling
 ├── js/
 │   ├── app.js              <- logika aplikasi (render, quiz, SRS, auth, tema)
-│   ├── data.js             <- data belajar: kana, kanji, grammar, kosakata, angka, percakapan
+│   ├── chapters.js         <- struktur jalur belajar N5: 8 bab, 87 pelajaran
+│   ├── data.js             <- data belajar N5: kana, 117 kanji, 55 pola grammar, 828 kosakata, angka, kata bilangan, 12 percakapan, 6 bacaan
 │   └── firebase-config.js  <- konfigurasi Firebase
 └── assets/
     ├── favicon-32.png
@@ -38,6 +39,33 @@ akan diblokir browser.
 1. Upload **seluruh isi** folder ini ke repo (termasuk folder `css/`, `js/`, `assets/`).
 2. Pastikan `index.html` berada di root repo.
 3. Aktifkan GitHub Pages seperti biasa; tidak ada langkah build tambahan.
+
+## Jalur belajar
+
+Menu **Latihan** adalah menu utama: jalur belajar per bab ala aplikasi
+kursus bahasa, dengan node pelajaran yang terbuka satu per satu.
+
+Fokusnya khusus **JLPT N5** (tidak ada materi N4):
+
+1. Bab 1 Hiragana — dasar, dakuten, kombinasi
+2. Bab 2 Katakana — dasar, dakuten, kombinasi
+3. Bab 3 Tata Bahasa — 55 pola kalimat N5 dalam 8 pelajaran
+4. Bab 4 Kosakata N5 — 828 kata per tema dalam 35 pelajaran
+5. Bab 5 Angka & Kata Bilangan — angka 1–100 dan counters
+   (〜つ, 〜にん, 〜まい, 〜ほん, 〜ひき, dll)
+6. Bab 6 Percakapan — 12 situasi sehari-hari
+7. Bab 7 Membaca & Mendengarkan — 6 bacaan pendek dengan pertanyaan,
+   plus latihan dengar kata dan kalimat
+8. Bab 8 Kanji — pelatihan terakhir, 117 kanji dasar per tema
+
+Di latihan bebas juga ada ulasan SRS, latihan campuran,
+mendengarkan, dan mini test N5 (30 soal).
+
+Ketuk node pelajaran untuk melihat materinya, lalu mulai kuis
+(skor minimal 60% untuk menyelesaikan pelajaran dan membuka berikutnya).
+Menu Belajar tetap ada sebagai pustaka materi yang bisa dibaca bebas.
+Progres lama tetap dihitung: materi yang sudah 80% dikuasai dianggap
+pelajarannya selesai.
 
 ## Offline
 

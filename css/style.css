@@ -201,3 +201,47 @@ nav button.active::before{content:"";position:absolute;top:-1px;left:32%;right:3
 @keyframes stamp{0%{opacity:0;transform:rotate(-14deg) scale(1.5)}60%{opacity:1;transform:rotate(-6deg) scale(.96)}100%{opacity:1;transform:rotate(-6deg) scale(1)}}
 @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.02)}100%{transform:scale(1)}}
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* ---------- jalur belajar per bab (menu Latihan) ---------- */
+.stat-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.stat-chip{padding:7px 13px;border-radius:99px;border:1px solid var(--line);background:var(--paper);color:var(--usuzumi);font-size:.85rem}
+.stat-chip b{color:var(--sumi)}
+.continue-card{margin-top:24px;padding:22px;border-radius:20px;color:#fff;background:linear-gradient(135deg,var(--ch),color-mix(in srgb,var(--ch) 55%,#0f0d26));box-shadow:0 14px 32px color-mix(in srgb,var(--ch) 35%,transparent)}
+.continue-kicker{display:block;font-size:.72rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.continue-card h2{margin-top:6px;font-size:1.45rem}
+.continue-card p{margin-top:6px;opacity:.92}
+.continue-btn{margin-top:18px;background:#fff;color:#17142f}
+.continue-btn:active{background:#ecebff}
+.chapter{margin-top:36px}
+.chapter-head{position:sticky;top:10px;z-index:5;display:grid;grid-template-columns:1fr auto;gap:6px 16px;align-items:center;padding:20px 22px;border-radius:20px;color:#fff;background:linear-gradient(135deg,var(--ch),color-mix(in srgb,var(--ch) 55%,#0f0d26));box-shadow:0 12px 28px color-mix(in srgb,var(--ch) 32%,transparent)}
+.chapter-kicker{display:block;font-size:.72rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.chapter-head h2{margin-top:4px;font-size:1.4rem}
+.chapter-head p{margin-top:4px;opacity:.92;font-size:.92rem}
+.chapter-glyph{font-family:var(--serif);font-weight:700;font-size:3rem;line-height:1;opacity:.35}
+.chapter-progress{grid-column:1/-1;display:flex;align-items:center;gap:14px;margin-top:10px;font-size:.85rem}
+.chapter-bar{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.28);overflow:hidden}
+.chapter-bar i{display:block;height:100%;border-radius:99px;background:#fff;transition:width .3s ease}
+.lesson-banner{position:static;margin-top:14px}
+.lesson-path{position:relative;padding:26px 0 6px}
+.lesson-path::before{content:"";position:absolute;left:50%;top:8px;bottom:8px;border-left:2px dashed var(--line)}
+.lesson-row{position:relative;display:flex;justify-content:center;padding:10px 0}
+.lesson-node-wrap{position:relative;width:132px;text-align:center;transform:translateX(calc(var(--off,0px)*.58))}
+@media (min-width:520px){.lesson-node-wrap{transform:translateX(var(--off,0px))}}
+.lesson-node{position:relative;width:68px;height:68px;border-radius:50%;display:grid;place-items:center;margin:0 auto;border:2px solid var(--line);background:var(--paper);color:var(--usuzumi);box-shadow:0 5px 0 var(--line);transition:transform .12s ease}
+.lesson-node:active{transform:translateY(3px);box-shadow:0 2px 0 var(--line)}
+.lesson-glyph{font-family:var(--serif);font-weight:700;font-size:1.7rem;line-height:1}
+.lesson-node.done{background:var(--ch);border-color:transparent;color:#fff;box-shadow:0 5px 0 color-mix(in srgb,var(--ch) 55%,#0f0d26)}
+.lesson-node.current{background:var(--ch);border-color:transparent;color:#fff;box-shadow:0 5px 0 color-mix(in srgb,var(--ch) 55%,#0f0d26);animation:node-pulse 1.8s ease-in-out infinite}
+.lesson-node.locked{background:var(--washi);color:var(--nezumi)}
+.start-bubble{position:absolute;left:50%;top:-30px;transform:translateX(-50%);padding:5px 13px;border-radius:99px;background:var(--paper);border:2px solid var(--ch);color:var(--ch);font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;z-index:2}
+.start-bubble::after{content:"";position:absolute;left:50%;bottom:-7px;width:10px;height:10px;transform:translateX(-50%) rotate(45deg);background:var(--paper);border-right:2px solid var(--ch);border-bottom:2px solid var(--ch)}
+.lesson-label{display:block;margin-top:10px;font-weight:600;font-size:.92rem;line-height:1.3}
+.lesson-label-sub{display:block;color:var(--usuzumi);font-size:.78rem;line-height:1.35;margin-top:2px}
+.preview-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.preview-chip{padding:8px 13px;border-radius:12px;border:1px solid var(--line);background:var(--paper);font-size:1.05rem}
+@keyframes node-pulse{0%,100%{box-shadow:0 5px 0 color-mix(in srgb,var(--ch) 55%,#0f0d26),0 0 0 0 color-mix(in srgb,var(--ch) 45%,transparent)}50%{box-shadow:0 5px 0 color-mix(in srgb,var(--ch) 55%,#0f0d26),0 0 0 12px transparent}}
+.reading-text{font-size:1.15rem;line-height:1.9;margin-top:10px}
+.reading-box{margin-top:18px;padding:18px 20px;border:1px solid var(--line);border-radius:16px;background:var(--paper);font-size:1.12rem;line-height:1.9}
+.listen-btn{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;margin:0 auto;border:2px solid transparent;background:var(--ai);color:#fff;box-shadow:0 6px 0 color-mix(in srgb,var(--ai) 55%,#0f0d26)}
+.listen-btn svg{width:38px;height:38px}
+.listen-btn:active{transform:translateY(3px);box-shadow:0 3px 0 color-mix(in srgb,var(--ai) 55%,#0f0d26)}
