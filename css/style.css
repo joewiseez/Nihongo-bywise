@@ -369,3 +369,13 @@ nav button{min-height:52px}
 :root[data-theme="dark"] .btn{background:#5b54ff}
 :root[data-theme="dark"] .continue-kicker{color:#8f8aff}
 :root[data-theme="dark"] .continue-card{border-left-color:#5b54ff}
+
+/* latihan menjiplak goresan */
+.trace-wrap{position:relative}
+.trace-canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:12px;touch-action:none;cursor:crosshair;display:none}
+.stroke-panels.practice .trace-canvas{display:block}
+.stroke-panels.practice .stroke-svg .sp{opacity:.22}
+.stroke-panels.practice.no-guide .stroke-svg .sp{opacity:0}
+.stroke-panels.practice.no-guide .stroke-svg .sn{opacity:0}
+.trace-hint{margin:0 0 12px}
+.known-toggle{width:100%}

@@ -130,3 +130,8 @@ Kalau ada versi baru, aplikasi menampilkan tombol
   permukaan datar dengan aksen warna kecil, gradien dekoratif dihapus,
   satu skala radius dan bayangan, target sentuh >=48px, fokus keyboard
   terlihat. Isi dan perilaku tidak berubah.
+- Mode urutan goresan kini menandai huruf/kanji sebagai hafal secara
+  otomatis (bisa dibatalkan dari dalam modal) dan menyediakan latihan
+  menjiplak goresan: gambar dengan sentuhan di HP atau mouse di PC di
+  atas contoh samar, lengkap dengan hapus coretan dan sembunyikan
+  contoh untuk berlatih dari ingatan.
