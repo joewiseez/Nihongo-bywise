@@ -1184,6 +1184,55 @@ function startLessonQuiz(entry){
   });
 }
 
+// Konsep peta perjalanan Jepang: tiap bab adalah kota pemberhentian,
+// dari Naha (Okinawa) di selatan sampai Sapporo (Hokkaido) di utara.
+const JOURNEY = [
+  {city:'Naha', jp:'那覇', region:'Okinawa', x:30, y:224},
+  {city:'Fukuoka', jp:'福岡', region:'Kyushu', x:54, y:190},
+  {city:'Hiroshima', jp:'広島', region:'Chugoku', x:80, y:170},
+  {city:'Kyoto', jp:'京都', region:'Kansai', x:106, y:152},
+  {city:'Nagoya', jp:'名古屋', region:'Chubu', x:120, y:141},
+  {city:'Tokyo', jp:'東京', region:'Kanto', x:142, y:124},
+  {city:'Sendai', jp:'仙台', region:'Tohoku', x:150, y:94},
+  {city:'Sapporo', jp:'札幌', region:'Hokkaido', x:162, y:44},
+];
+function japanMapSvg(currentIdx, doneChapters){
+  const pts = JOURNEY.map(j=>`${j.x},${j.y}`).join(' ');
+  const donePts = JOURNEY.slice(0, Math.max(1, currentIdx+1)).map(j=>`${j.x},${j.y}`).join(' ');
+  const cur = JOURNEY[Math.min(currentIdx, JOURNEY.length-1)];
+  return `<svg class="japan-map" viewBox="0 0 200 245" role="img" aria-label="Peta perjalanan belajar dari Naha sampai Sapporo, sekarang di ${cur.city}">
+    <g class="island">
+      <path d="M138 18 L168 10 L186 26 L182 52 L162 66 L142 56 L132 36 Z"/>
+      <path d="M132 66 L148 74 L156 96 L150 118 L138 132 L124 148 L104 160 L84 168 L70 160 L86 146 L108 138 L126 122 L134 96 L128 78 Z"/>
+      <path d="M62 172 L88 166 L96 176 L78 186 L60 182 Z"/>
+      <path d="M38 178 L58 172 L66 190 L56 208 L40 204 L34 190 Z"/>
+      <circle cx="26" cy="216" r="4"/><circle cx="18" cy="228" r="3"/><circle cx="30" cy="224" r="3.4"/>
+    </g>
+    <polyline class="route-base" points="${pts}"/>
+    <polyline class="route-done" points="${donePts}"/>
+    ${JOURNEY.map((j,i)=>`<circle class="city-dot ${i<doneChapters?'done':i===currentIdx?'current':''}" cx="${j.x}" cy="${j.y}" r="${i===currentIdx?5:3.6}"/>`).join('')}
+    <g class="map-pin" transform="translate(${cur.x},${cur.y-10})">
+      <path d="M0 0 C-6 -8 -6 -16 0 -16 C6 -16 6 -8 0 0 Z"/><circle cx="0" cy="-11" r="2.6"/>
+    </g>
+    <text class="city-label" x="${cur.x}" y="${cur.y-22}" text-anchor="middle">${cur.jp} ${cur.city}</text>
+  </svg>`;
+}
+function journeyCardHtml(states){
+  const current = states.find(x=>x.state==='current');
+  const currentIdx = current ? current.chapterIndex : CHAPTERS.length-1;
+  const doneChapters = CHAPTERS.filter((ch,ci)=> states.filter(x=>x.chapterIndex===ci).every(x=>x.done)).length;
+  const j = JOURNEY[currentIdx];
+  return `<section class="journey-card" aria-label="Peta perjalanan belajar">
+    <div class="journey-info">
+      <span class="continue-kicker">Perjalanan belajar Jepang</span>
+      <h2>${current ? `Sekarang di ${j.jp} ${j.city}` : 'Perjalanan selesai di 札幌 Sapporo'}</h2>
+      <p>${current ? `Bab ${currentIdx+1} dari ${CHAPTERS.length} · wilayah ${j.region}. Selesaikan bab ini untuk lanjut ke ${currentIdx+1<CHAPTERS.length ? JOURNEY[currentIdx+1].city : 'garis akhir'}.`
+                    : 'Semua pemberhentian dari Naha sampai Sapporo sudah kamu lewati.'}</p>
+      <div class="journey-stops">${JOURNEY.map((stop,i)=>`<span class="journey-stop ${i<doneChapters?'done':i===currentIdx&&current?'current':''}" title="${stop.city}">${stop.jp}</span>`).join('<span class="journey-arrow" aria-hidden="true">›</span>')}</div>
+    </div>
+    ${japanMapSvg(currentIdx, doneChapters)}
+  </section>`;
+}
 function renderQuizHub(){
   const states = lessonStates();
   const doneCount = states.filter(s=>s.done).length;
@@ -1217,7 +1266,7 @@ function renderQuizHub(){
     <section class="chapter" style="--ch:${chapter.color}">
       <div class="chapter-head">
         <div class="chapter-head-main">
-          <span class="chapter-kicker">Bab ${ci+1}</span>
+          <span class="chapter-kicker">Pemberhentian ${ci+1} dari ${CHAPTERS.length} · ${JOURNEY[ci].jp} ${JOURNEY[ci].city}, ${JOURNEY[ci].region}</span>
           <h2>${esc(chapter.title)}</h2>
           <p>${esc(chapter.sub)}</p>
         </div>
@@ -1263,6 +1312,7 @@ function renderQuizHub(){
       </div>
       <div style="margin-top:14px">${barHtml(pct)}</div>
     </section>
+    ${journeyCardHtml(states)}
     ${dailyCardHtml()}
     ${stats.placementDone ? '' : `<div class="rows" style="margin-top:18px"><button class="row-item" id="hub-placement" type="button">
       <span class="glyph">測</span>

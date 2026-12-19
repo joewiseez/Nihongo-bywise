@@ -109,3 +109,7 @@ Kalau ada versi baru, aplikasi menampilkan tombol
 - Pencarian tata bahasa, penanda "Sudah dibaca" di pustaka Belajar,
   bunyi saat jawaban benar (bisa dimatikan di Progres), dan animasi
   saat memilih jawaban pilihan ganda.
+- Menu Latihan memakai konsep peta perjalanan Jepang: tiap bab adalah
+  kota pemberhentian dari Naha (Okinawa) sampai Sapporo (Hokkaido),
+  lengkap dengan peta rute dan pin posisi saat ini. Isi pelajaran,
+  urutan, dan progres tidak berubah.
