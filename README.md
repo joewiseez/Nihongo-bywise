@@ -117,3 +117,8 @@ Kalau ada versi baru, aplikasi menampilkan tombol
   Nihongo-bywise (gradien indigo-biru #2c29be → #5b54ff): tiap bab
   adalah gerbang, pelajaran selesai mendapat stempel. Menggantikan
   konsep peta perjalanan sebelumnya; isi tidak berubah.
+- Desain keseluruhan memakai konsep kertas genkouyoushi (kertas kotak
+  latihan menulis Jepang) dengan tinta indigo logo: latar grid kertas,
+  strip 8 sel bab di menu Latihan, node pelajaran berbentuk sel grid
+  bergaris bantu, dan bahasa visual yang sama di semua menu.
+  Menggantikan konsep torii/peta sebelumnya; isi tidak berubah.

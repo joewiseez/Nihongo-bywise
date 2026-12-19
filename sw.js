@@ -9,7 +9,7 @@
 //
 // Kalau nanti ada perubahan besar dan ingin memaksa cache lama dibuang,
 // naikkan nomor versi di bawah (v1 -> v2, dst).
-const CACHE_NAME = 'nihongo-bywise-v11';
+const CACHE_NAME = 'nihongo-bywise-v12';
 
 const APP_SHELL = [
   './',

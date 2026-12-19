@@ -1184,47 +1184,20 @@ function startLessonQuiz(entry){
   });
 }
 
-// Konsep torii: tiap bab adalah gerbang torii, pelajaran yang selesai
-// mendapat stempel. Warna mengikuti logo Nihongo-bywise (indigo-biru).
-function toriiSvg(cls){
-  return `<svg class="${cls||'torii-svg'}" viewBox="0 0 220 150" role="img" aria-label="Gerbang torii">
-    <defs><linearGradient id="torii-grad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#2c29be"/><stop offset="1" stop-color="#5b54ff"/>
-    </linearGradient></defs>
-    <circle class="torii-sun" cx="110" cy="74" r="46"/>
-    <g fill="url(#torii-grad)">
-      <path d="M8 30 Q110 12 212 30 L207 45 Q110 29 13 45 Z"/>
-      <rect x="30" y="45" width="160" height="9" rx="2"/>
-      <rect x="104" y="54" width="12" height="30"/>
-      <rect x="34" y="80" width="152" height="10" rx="2"/>
-      <path d="M52 54 L68 54 L66 142 L54 142 Z"/>
-      <path d="M152 54 L168 54 L166 142 L154 142 Z"/>
-      <rect x="46" y="138" width="28" height="7" rx="2"/>
-      <rect x="146" y="138" width="28" height="7" rx="2"/>
-    </g>
-  </svg>`;
-}
-function toriiMini(done, current){
-  return `<svg class="torii-mini ${done?'done':current?'current':''}" viewBox="0 0 220 150" aria-hidden="true"><g fill="currentColor">
-    <path d="M8 30 Q110 12 212 30 L207 45 Q110 29 13 45 Z"/>
-    <rect x="30" y="45" width="160" height="9" rx="2"/>
-    <rect x="34" y="80" width="152" height="10" rx="2"/>
-    <path d="M52 54 L68 54 L66 142 L54 142 Z"/>
-    <path d="M152 54 L168 54 L166 142 L154 142 Z"/>
-  </g></svg>`;
-}
-function toriiCardHtml(states){
+// Konsep kertas genkouyoushi: kertas kotak latihan menulis Jepang.
+// Tiap bab adalah satu lembar; bab yang selesai selnya terisi tinta indigo.
+function genkouCardHtml(states){
   const current = states.find(x=>x.state==='current');
   const currentIdx = current ? current.chapterIndex : CHAPTERS.length-1;
   const doneChapters = CHAPTERS.filter((ch,ci)=> states.filter(x=>x.chapterIndex===ci).every(x=>x.done)).length;
-  return `<section class="torii-card" aria-label="Gerbang perjalanan belajar">
-    ${toriiSvg()}
-    <div class="torii-info">
-      <span class="continue-kicker">Delapan gerbang menuju N5</span>
-      <h2>${current ? `Gerbang Bab ${currentIdx+1} · ${esc(CHAPTERS[currentIdx].title)}` : 'Semua gerbang sudah dilewati'}</h2>
-      <p>${current ? 'Lewati gerbang ini dengan menyelesaikan pelajarannya, lalu kumpulkan stempelnya.'
-                    : 'Delapan gerbang, delapan stempel. Perjalanan N5 kamu tuntas.'}</p>
-      <div class="torii-stops">${CHAPTERS.map((ch,i)=>`<span class="torii-stop" title="Bab ${i+1} · ${esc(ch.title)}">${toriiMini(i<doneChapters, i===currentIdx && !!current)}<span>${i+1}</span></span>`).join('')}</div>
+  return `<section class="genkou-card" aria-label="Lembar latihan per bab">
+    <div class="genkou-head">
+      <span class="continue-kicker">原稿用紙 · Lembar latihan</span>
+      <h2>${current ? `Bab ${currentIdx+1} · ${esc(CHAPTERS[currentIdx].title)}` : 'Semua lembar terisi'}</h2>
+      <p>${current ? `${doneChapters} dari ${CHAPTERS.length} lembar selesai. Isi lembar ini sel demi sel.` : 'Delapan lembar, semuanya penuh tinta. Kerja bagus.'}</p>
+    </div>
+    <div class="genkou-strip" role="img" aria-label="${doneChapters} dari ${CHAPTERS.length} bab selesai">
+      ${CHAPTERS.map((ch,i)=>`<span class="genkou-cell ${i<doneChapters?'done':i===currentIdx&&current?'current':''}"><span class="genkou-glyph">${ch.glyph}</span><span class="genkou-num">${i+1}</span></span>`).join('')}
     </div>
   </section>`;
 }
@@ -1261,7 +1234,7 @@ function renderQuizHub(){
     <section class="chapter" style="--ch:${chapter.color}">
       <div class="chapter-head">
         <div class="chapter-head-main">
-          <span class="chapter-kicker">⛩ Gerbang Bab ${ci+1} dari ${CHAPTERS.length}</span>
+          <span class="chapter-kicker">Bab ${ci+1} dari ${CHAPTERS.length} · lembar latihan</span>
           <h2>${esc(chapter.title)}</h2>
           <p>${esc(chapter.sub)}</p>
         </div>
@@ -1307,7 +1280,7 @@ function renderQuizHub(){
       </div>
       <div style="margin-top:14px">${barHtml(pct)}</div>
     </section>
-    ${toriiCardHtml(states)}
+    ${genkouCardHtml(states)}
     ${dailyCardHtml()}
     ${stats.placementDone ? '' : `<div class="rows" style="margin-top:18px"><button class="row-item" id="hub-placement" type="button">
       <span class="glyph">測</span>
