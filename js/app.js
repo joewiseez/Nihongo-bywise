@@ -280,7 +280,12 @@ function strokePanelHtml(svgText){
   if(!svgText) return '<p class="lead">Data goresan belum bisa dimuat. Periksa koneksi internet, lalu coba lagi.</p>';
   const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
   const paths = [...doc.querySelectorAll('path')].map(p=>p.getAttribute('d')).filter(Boolean);
-  const nums = [...doc.querySelectorAll('text')].map(t=>({x:t.getAttribute('x'), y:t.getAttribute('y'), n:t.textContent.trim()}));
+  const nums = [...doc.querySelectorAll('text')].map(t=>{
+    let x = t.getAttribute('x'), y = t.getAttribute('y');
+    if(x === null){ const m = /matrix\(1 0 0 1 ([\d.]+) ([\d.]+)\)/.exec(t.getAttribute('transform')||'');
+      if(m){ x = m[1]; y = m[2]; } }
+    return {x, y, n:t.textContent.trim()};
+  }).filter(t=>t.x !== null);
   if(!paths.length) return '<p class="lead">Data goresan tidak tersedia untuk karakter ini.</p>';
   return `<div class="trace-wrap"><svg class="stroke-svg" viewBox="0 0 109 109" role="img" aria-label="Urutan goresan">
     <line class="grid" x1="54.5" y1="0" x2="54.5" y2="109"/><line class="grid" x1="0" y1="54.5" x2="109" y2="54.5"/>
@@ -337,19 +342,14 @@ async function openStroke(text, label, opts){
   back.innerHTML = `<div class="modal-card" role="dialog" aria-modal="true" aria-label="Urutan goresan ${esc(text)}">
     <div class="modal-head"><h2>${esc(text)}${label ? ` <span class="tag">${esc(label)}</span>` : ''}</h2>
     <button class="icon-btn" type="button" data-close aria-label="Tutup">✕</button></div>
-    <div class="stroke-panels"><p class="lead">Memuat goresan…</p></div>
-    <p class="hint trace-hint" hidden>Ikuti contoh goresannya: sentuh dan geser di HP, atau klik dan gerakkan mouse di PC. Nomor merah menunjukkan urutan mulai.</p>
+    <div class="stroke-panels practice"><p class="lead">Memuat goresan…</p></div>
     <div class="btn-row">
-      <button class="btn" type="button" data-practice aria-pressed="false">✎ Latihan menulis</button>
-      <button class="btn quiet" type="button" data-replay>Putar ulang</button>
+      <button class="btn quiet" type="button" data-clear>Hapus</button>
+      <button class="btn quiet" type="button" data-guide aria-pressed="true">Sembunyikan contoh</button>
       <button class="btn quiet" type="button" data-speak-btn>Dengarkan</button>
     </div>
-    <div class="btn-row trace-tools" hidden>
-      <button class="btn quiet" type="button" data-clear>Hapus coretan</button>
-      <button class="btn quiet" type="button" data-guide aria-pressed="true">Sembunyikan contoh</button>
-    </div>
     ${opts.onContinue ? `<div class="btn-row"><button class="btn known-toggle" type="button" data-continue>Lanjut ke berikutnya →</button></div>` : ''}
-    <p class="stroke-credit" style="margin-top:14px">Angka merah menunjukkan urutan goresan. Data: KanjiVG (CC BY-SA 3.0), tersimpan di perangkat setelah pertama dibuka.</p>
+    <p class="stroke-credit">Angka merah = urutan goresan · Data KanjiVG (CC BY-SA 3.0)</p>
   </div>`;
   document.body.appendChild(back);
   const close = ()=> back.remove();
@@ -362,19 +362,8 @@ async function openStroke(text, label, opts){
   const svgs = await Promise.all(chars.map(fetchStrokeSvg));
   panels.innerHTML = svgs.map(s=>`<div class="stroke-panel">${strokePanelHtml(s)}</div>`).join('');
   animateStrokes(panels);
-  back.querySelector('[data-replay]').onclick = ()=> animateStrokes(panels);
-  let clearFns = null, practicing = false, guideOn = true;
-  const practiceBtn = back.querySelector('[data-practice]');
-  const tools = back.querySelector('.trace-tools');
-  const hint = back.querySelector('.trace-hint');
-  practiceBtn.onclick = ()=>{
-    practicing = !practicing;
-    panels.classList.toggle('practice', practicing);
-    tools.hidden = !practicing; hint.hidden = !practicing;
-    practiceBtn.textContent = practicing ? 'Selesai latihan' : '✎ Latihan menulis';
-    practiceBtn.setAttribute('aria-pressed', String(practicing));
-    if(practicing && !clearFns) clearFns = [...panels.querySelectorAll('.trace-canvas')].map(wireTraceCanvas);
-  };
+  const clearFns = [...panels.querySelectorAll('.trace-canvas')].map(wireTraceCanvas);
+  let guideOn = true;
   back.querySelector('[data-clear]').onclick = ()=>{ if(clearFns) clearFns.forEach(f=>f()); };
   const guideBtn = back.querySelector('[data-guide]');
   guideBtn.onclick = ()=>{
@@ -1018,8 +1007,7 @@ function renderKana(){
     ${backButton(materialReturn==='lesson' ? 'Pelajaran' : 'Belajar')}
     <section class="page-head">
       <h1>${isHira ? 'Hiragana' : 'Katakana'}</h1>
-      <p class="lead">${totalCount} karakter. Ketuk untuk mendengar dan menandai sudah hafal. Nyalakan mode goresan untuk melihat urutan menulis, berlatih menjiplak goresannya, dan hurufnya otomatis ditandai hafal.</p>
-      <button class="mode-chip ${kanaStrokeMode?'on':''}" id="stroke-mode" type="button" aria-pressed="${kanaStrokeMode}">✎ Mode urutan goresan ${kanaStrokeMode?'aktif':'mati'}</button>
+      <p class="lead">${totalCount} karakter. Ketuk huruf untuk melihat urutan goresannya dan langsung berlatih menulis mengikuti contoh — hurufnya otomatis ditandai hafal.</p>
     </section>
     <div style="margin-top:22px">
       ${seg([{v:'hiragana',label:'Hiragana'},{v:'katakana',label:'Katakana'}], kanaMode, 'data-mode')}
@@ -1038,25 +1026,17 @@ function renderKana(){
   app.querySelectorAll('[data-sec]').forEach(b=>{
     b.onclick = ()=>{ kanaSection = b.dataset.sec; renderKana(); };
   });
-  $('#stroke-mode').onclick = ()=>{ kanaStrokeMode = !kanaStrokeMode; renderKana(); };
   app.querySelectorAll('.cell').forEach(c=>{
     c.onclick = ()=>{
-      if(kanaStrokeMode){
-        const sequence = [...sets.basic, ...sets.dakuten, ...sets.yoon].map(([jp])=>jp);
-        const openAt = idx=>{
-          const jp = sequence[idx];
-          openStroke(jp, null, {store: isHira ? 'kanaKnown' : 'katakanaKnown',
-            onKnown: on=>{ const cell = app.querySelector(`.cell[data-jp="${CSS.escape(jp)}"]`);
-              if(cell) cell.classList.toggle('known', on); },
-            onContinue: idx + 1 < sequence.length ? ()=> openAt(idx + 1) : null});
-        };
-        openAt(sequence.indexOf(c.dataset.jp));
-        return;
-      }
-      speak(c.dataset.jp);
-      known[c.dataset.jp] = true;
-      c.classList.add('known');
-      save('nihongo_stats', stats);
+      const sequence = [...sets.basic, ...sets.dakuten, ...sets.yoon];
+      const openAt = idx=>{
+        const [jp, ro] = sequence[idx];
+        openStroke(jp, ro, {store: isHira ? 'kanaKnown' : 'katakanaKnown',
+          onKnown: on=>{ const cell = app.querySelector(`.cell[data-jp="${CSS.escape(jp)}"]`);
+            if(cell) cell.classList.toggle('known', on); },
+          onContinue: idx + 1 < sequence.length ? ()=> openAt(idx + 1) : null});
+      };
+      openAt(sequence.findIndex(([jp])=> jp === c.dataset.jp));
     };
   });
 }
