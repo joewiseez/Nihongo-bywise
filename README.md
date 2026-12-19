@@ -125,3 +125,8 @@ Kalau ada versi baru, aplikasi menampilkan tombol
 - Catatan desain: konsep peta perjalanan, torii, dan genkouyoushi
   pernah dicoba pada 2026-12-19 lalu dibatalkan atas keputusan pemilik;
   tampilan kembali ke desain awal tanpa konsep tematik.
+- Design system minimal diterapkan 2026-12-19 (kerangka UI UX Pro Max,
+  tanpa menginstal skill-nya): banner bab dan kartu lanjutkan jadi
+  permukaan datar dengan aksen warna kecil, gradien dekoratif dihapus,
+  satu skala radius dan bayangan, target sentuh >=48px, fokus keyboard
+  terlihat. Isi dan perilaku tidak berubah.

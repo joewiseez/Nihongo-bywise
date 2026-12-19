@@ -333,3 +333,39 @@ input[type="time"].input{width:auto;margin:0}
 .fb{animation:fbIn .35s ease both}
 @keyframes fbIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){.opt-in,.fb{animation:none}}
+
+/* ---------- design system minimal (kerangka UI UX Pro Max) ----------
+   Minimalism & Swiss + Soft UI: satu skala radius, satu tingkat bayangan,
+   warna datar, gradien dekoratif dihapus, aksen bab jadi titik kecil. */
+:root{--r-sm:8px;--r-md:12px;--r-lg:16px;--r-xl:20px;--shadow-soft:0 1px 2px rgba(15,13,38,.05),0 8px 24px rgba(15,13,38,.06)}
+.daily-card,.continue-card,.chapter-head,.placement-card,.target-card,.node-card,.card{box-shadow:var(--shadow-soft)}
+.btn{background:#433bff;border-radius:var(--r-md);min-height:48px;transition:background .18s ease,transform .18s ease}
+@media (hover:hover){.btn:hover{background:#352ce0}}
+.btn.quiet{background:transparent}
+.btn:active{transform:translateY(1px)}
+.chapter-head,.continue-card{background:var(--paper);color:var(--sumi);border:1px solid var(--line);border-radius:var(--r-lg)}
+.chapter-head{border-left:4px solid var(--ch)}
+.chapter-kicker{color:var(--ch)}
+.chapter-head h2,.continue-card h2{color:var(--sumi);letter-spacing:-.01em}
+.chapter-head p,.continue-card p{color:var(--usuzumi)}
+.chapter-glyph{background:var(--ch);color:#fff;border-radius:var(--r-md)}
+.chapter-progress{background:color-mix(in srgb,var(--ch) 16%,transparent)}
+.chapter-progress i{background:var(--ch)}
+.continue-card{border-left:4px solid #433bff}
+.continue-kicker{color:#433bff}
+.daily-card{border-radius:var(--r-lg)}
+.lesson-node{box-shadow:0 2px 0 color-mix(in srgb,var(--ch) 45%,transparent);transition:transform .18s ease,box-shadow .18s ease}
+.lesson-node.done{background:var(--ch)}
+.lesson-node.current{background:var(--paper);border-color:var(--ch);color:var(--ch)}
+.opt{border-radius:var(--r-md);min-height:52px;transition:border-color .15s ease,background .15s ease,transform .15s ease}
+.seg{border-radius:var(--r-md)}
+.seg button{border-radius:var(--r-sm);min-height:40px}
+nav button{min-height:52px}
+.cell,.node{border-radius:var(--r-sm)}
+.node-in{border-radius:6px}
+.section>h2{letter-spacing:-.01em}
+:focus-visible{outline:2.5px solid #433bff;outline-offset:2px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn{background:#5b54ff}:root:not([data-theme="light"]) .continue-kicker{color:#8f8aff}:root:not([data-theme="light"]) .continue-card{border-left-color:#5b54ff}}
+:root[data-theme="dark"] .btn{background:#5b54ff}
+:root[data-theme="dark"] .continue-kicker{color:#8f8aff}
+:root[data-theme="dark"] .continue-card{border-left-color:#5b54ff}
