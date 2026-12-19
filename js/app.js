@@ -1184,23 +1184,6 @@ function startLessonQuiz(entry){
   });
 }
 
-// Konsep kertas genkouyoushi: kertas kotak latihan menulis Jepang.
-// Tiap bab adalah satu lembar; bab yang selesai selnya terisi tinta indigo.
-function genkouCardHtml(states){
-  const current = states.find(x=>x.state==='current');
-  const currentIdx = current ? current.chapterIndex : CHAPTERS.length-1;
-  const doneChapters = CHAPTERS.filter((ch,ci)=> states.filter(x=>x.chapterIndex===ci).every(x=>x.done)).length;
-  return `<section class="genkou-card" aria-label="Lembar latihan per bab">
-    <div class="genkou-head">
-      <span class="continue-kicker">原稿用紙 · Lembar latihan</span>
-      <h2>${current ? `Bab ${currentIdx+1} · ${esc(CHAPTERS[currentIdx].title)}` : 'Semua lembar terisi'}</h2>
-      <p>${current ? `${doneChapters} dari ${CHAPTERS.length} lembar selesai. Isi lembar ini sel demi sel.` : 'Delapan lembar, semuanya penuh tinta. Kerja bagus.'}</p>
-    </div>
-    <div class="genkou-strip" role="img" aria-label="${doneChapters} dari ${CHAPTERS.length} bab selesai">
-      ${CHAPTERS.map((ch,i)=>`<span class="genkou-cell ${i<doneChapters?'done':i===currentIdx&&current?'current':''}"><span class="genkou-glyph">${ch.glyph}</span><span class="genkou-num">${i+1}</span></span>`).join('')}
-    </div>
-  </section>`;
-}
 function renderQuizHub(){
   const states = lessonStates();
   const doneCount = states.filter(s=>s.done).length;
@@ -1234,7 +1217,7 @@ function renderQuizHub(){
     <section class="chapter" style="--ch:${chapter.color}">
       <div class="chapter-head">
         <div class="chapter-head-main">
-          <span class="chapter-kicker">Bab ${ci+1} dari ${CHAPTERS.length} · lembar latihan</span>
+          <span class="chapter-kicker">Bab ${ci+1}</span>
           <h2>${esc(chapter.title)}</h2>
           <p>${esc(chapter.sub)}</p>
         </div>
@@ -1280,7 +1263,6 @@ function renderQuizHub(){
       </div>
       <div style="margin-top:14px">${barHtml(pct)}</div>
     </section>
-    ${genkouCardHtml(states)}
     ${dailyCardHtml()}
     ${stats.placementDone ? '' : `<div class="rows" style="margin-top:18px"><button class="row-item" id="hub-placement" type="button">
       <span class="glyph">測</span>

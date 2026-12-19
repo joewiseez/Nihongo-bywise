@@ -122,3 +122,6 @@ Kalau ada versi baru, aplikasi menampilkan tombol
   strip 8 sel bab di menu Latihan, node pelajaran berbentuk sel grid
   bergaris bantu, dan bahasa visual yang sama di semua menu.
   Menggantikan konsep torii/peta sebelumnya; isi tidak berubah.
+- Catatan desain: konsep peta perjalanan, torii, dan genkouyoushi
+  pernah dicoba pada 2026-12-19 lalu dibatalkan atas keputusan pemilik;
+  tampilan kembali ke desain awal tanpa konsep tematik.
