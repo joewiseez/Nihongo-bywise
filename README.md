@@ -113,3 +113,7 @@ Kalau ada versi baru, aplikasi menampilkan tombol
   kota pemberhentian dari Naha (Okinawa) sampai Sapporo (Hokkaido),
   lengkap dengan peta rute dan pin posisi saat ini. Isi pelajaran,
   urutan, dan progres tidak berubah.
+- Menu Latihan memakai konsep gerbang torii dengan warna logo
+  Nihongo-bywise (gradien indigo-biru #2c29be → #5b54ff): tiap bab
+  adalah gerbang, pelajaran selesai mendapat stempel. Menggantikan
+  konsep peta perjalanan sebelumnya; isi tidak berubah.
