@@ -348,7 +348,7 @@ async function openStroke(text, label, opts){
       <button class="btn quiet" type="button" data-clear>Hapus coretan</button>
       <button class="btn quiet" type="button" data-guide aria-pressed="true">Sembunyikan contoh</button>
     </div>
-    ${store ? `<div class="btn-row"><button class="btn quiet known-toggle" type="button" data-known aria-pressed="${!!store[text]}">${store[text] ? '✓ Sudah ditandai hafal — ketuk untuk batalkan' : 'Tandai sudah hafal'}</button></div>` : ''}
+    ${opts.onContinue ? `<div class="btn-row"><button class="btn known-toggle" type="button" data-continue>Lanjut ke berikutnya →</button></div>` : ''}
     <p class="stroke-credit" style="margin-top:14px">Angka merah menunjukkan urutan goresan. Data: KanjiVG (CC BY-SA 3.0), tersimpan di perangkat setelah pertama dibuka.</p>
   </div>`;
   document.body.appendChild(back);
@@ -356,14 +356,8 @@ async function openStroke(text, label, opts){
   back.querySelector('[data-close]').onclick = close;
   back.onclick = e=>{ if(e.target === back) close(); };
   back.querySelector('[data-speak-btn]').onclick = ()=> speak(text);
-  const knownBtn = back.querySelector('[data-known]');
-  if(knownBtn) knownBtn.onclick = ()=>{
-    if(store[text]){ delete store[text]; } else { store[text] = true; }
-    save('nihongo_stats', stats);
-    knownBtn.textContent = store[text] ? '✓ Sudah ditandai hafal — ketuk untuk batalkan' : 'Tandai sudah hafal';
-    knownBtn.setAttribute('aria-pressed', String(!!store[text]));
-    if(opts.onKnown) opts.onKnown(!!store[text]);
-  };
+  const contBtn = back.querySelector('[data-continue]');
+  if(contBtn) contBtn.onclick = ()=>{ close(); opts.onContinue(); };
   const panels = back.querySelector('.stroke-panels');
   const svgs = await Promise.all(chars.map(fetchStrokeSvg));
   panels.innerHTML = svgs.map(s=>`<div class="stroke-panel">${strokePanelHtml(s)}</div>`).join('');
@@ -1047,8 +1041,18 @@ function renderKana(){
   $('#stroke-mode').onclick = ()=>{ kanaStrokeMode = !kanaStrokeMode; renderKana(); };
   app.querySelectorAll('.cell').forEach(c=>{
     c.onclick = ()=>{
-      if(kanaStrokeMode){ openStroke(c.dataset.jp, null, {store: isHira ? 'kanaKnown' : 'katakanaKnown',
-        onKnown: on=> c.classList.toggle('known', on)}); return; }
+      if(kanaStrokeMode){
+        const sequence = [...sets.basic, ...sets.dakuten, ...sets.yoon].map(([jp])=>jp);
+        const openAt = idx=>{
+          const jp = sequence[idx];
+          openStroke(jp, null, {store: isHira ? 'kanaKnown' : 'katakanaKnown',
+            onKnown: on=>{ const cell = app.querySelector(`.cell[data-jp="${CSS.escape(jp)}"]`);
+              if(cell) cell.classList.toggle('known', on); },
+            onContinue: idx + 1 < sequence.length ? ()=> openAt(idx + 1) : null});
+        };
+        openAt(sequence.indexOf(c.dataset.jp));
+        return;
+      }
       speak(c.dataset.jp);
       known[c.dataset.jp] = true;
       c.classList.add('known');
@@ -1093,10 +1097,17 @@ function renderKanji(){
   $('#quiz-btn').onclick = startKanjiQuiz;
   wireSpeak();
   app.querySelectorAll('[data-stroke]').forEach(b=>{
-    b.onclick = ()=> openStroke(b.dataset.stroke, null, {store:'kanjiKnown', onKnown: on=>{
-      const chk = app.querySelector(`.check[data-k="${CSS.escape(b.dataset.stroke)}"]`);
-      if(chk){ chk.classList.toggle('on', on); chk.setAttribute('aria-pressed', String(on)); }
-    }});
+    b.onclick = ()=>{
+      const sequence = KANJI.map(item=>item.k);
+      const openAt = idx=>{
+        const k = sequence[idx];
+        openStroke(k, null, {store:'kanjiKnown',
+          onKnown: on=>{ const chk = app.querySelector(`.check[data-k="${CSS.escape(k)}"]`);
+            if(chk){ chk.classList.toggle('on', on); chk.setAttribute('aria-pressed', String(on)); } },
+          onContinue: idx + 1 < sequence.length ? ()=> openAt(idx + 1) : null});
+      };
+      openAt(sequence.indexOf(b.dataset.stroke));
+    };
   });
   app.querySelectorAll('.check').forEach(b=>{
     b.onclick = ()=>{
